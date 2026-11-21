@@ -7,9 +7,6 @@ from shapely.geometry import Point, LineString
 import numpy as np
 import os
 
-import matplotlib
-print(matplotlib.__version__)
-print(matplotlib.__file__)
 
 class GisTools:
 
@@ -94,6 +91,8 @@ class GisTools:
 
         ax.set_title(title)
         plt.show()
+
+
 
 
 if __name__ == "__main__":

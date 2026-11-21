@@ -2,23 +2,7 @@ import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import random
 
-import pyproj
-import os
-from pathlib import Path
 
-print("PyProj version:", pyproj.__version__)
-print("PROJ version:", pyproj.proj_version_str)
-
-# Where pyproj thinks its database is
-proj_path = Path(pyproj.datadir.get_data_dir())
-print("PROJ data directory:", proj_path)
-
-# Does the database actually exist?
-print("proj.db exists:", (proj_path / "proj.db").exists())
-
-# Check environment variables
-print("PROJ_LIB:", os.environ.get("PROJ_LIB"))
-print("PROJ_DATA:", os.environ.get("PROJ_DATA"))
 class ColorTools:
     @staticmethod
     def get_all_colors():
