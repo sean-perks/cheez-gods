@@ -4,16 +4,7 @@ import geopandas as gpd
 
 
 def cheez():
-    eez_features = gpd.read_file(r"")
-
-    result = zonal_stats(
-        "eez.geojson",
-        "gebco_depth.tif",
-        stats=["count", "min", "max", "mean", "median", "std"],
-    )
-
-    for row, stats in zip(eez_features, result):
-        row["properties"].update(stats)
+    pass
 
 if __name__ == "__main__":
     print("""
@@ -23,3 +14,36 @@ if __name__ == "__main__":
                           *
 
     """)
+
+    eez_filepath = r"data/World_EEZ_v12_20231025/eez_v12.shp"
+    gebco_filepath = r""
+    eez_gdf = gpd.read_file(eez_filepath)
+    print(eez_gdf.columns)
+
+    eez_200nm = eez_gdf[
+        eez_gdf["POL_TYPE"] == "200NM"
+        ].copy()
+
+    eez_200nm = eez_200nm[[
+        "MRGID_EEZ",
+        "GEONAME",
+        "TERRITORY1",
+        "SOVEREIGN1",
+        "ISO_SOV1",
+        "AREA_KM2",
+        "geometry"
+    ]].copy()
+
+
+    asd
+    stats = zonal_stats(
+        eez_gdf,
+        gebco_filepath,
+        stats=["count", "min", "max", "mean", "median", "std"],
+        nodata=-9999,
+        all_touched=False
+    )
+
+    stats_df = gpd.GeoDataFrame(stats)
+
+    eez_gdf = eez_gdf.join(stats_df)

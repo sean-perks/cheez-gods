@@ -1,0 +1,100 @@
+from ColorTools import *
+import matplotlib.pyplot as plt
+
+from input_validation import *
+import geopandas as gpd
+from shapely.geometry import Point, LineString
+import numpy as np
+import os
+
+import matplotlib
+print(matplotlib.__version__)
+print(matplotlib.__file__)
+
+class GisTools:
+
+    @staticmethod
+    def buffer_gdf(gdf, distance):
+        gdf["geometry"] = gdf.geometry.buffer(distance)
+        return gdf
+
+    @staticmethod
+    def many_x_y_to_gdf(list_xy, crs):
+        points = []
+        for t in list_xy:
+            point = Point(t[0], t[1])
+            points.append(point)
+        gdf = gpd.GeoDataFrame(
+            geometry=points,
+            crs=crs
+        )
+        return gdf
+
+    @staticmethod
+    def x_y_to_gdf(x, y, crs):
+        point = Point(x, y)
+        gdf = gpd.GeoDataFrame(
+            geometry=[point],
+            crs=crs
+        )
+        return gdf
+
+    @staticmethod
+    def fast_read_gdb(file_path, layer):
+        gdf = gpd.read_file(file_path, layer=layer, engine='pyogrio', use_arrow=True)
+        return gdf
+
+    @staticmethod
+    def write_shapefile_from_gdf(gdf, file_path=None):
+        if file_path is None:
+            file_path = ask_open_file_or_folder(file=False)
+            file_name = input_string("\nEnter filename (NO FILE EXTENSION NEEDED): ")
+            if not file_name.endswith(".shp"):
+                file_name += ".shp"
+            file_path = os.path.join(file_path, file_name)
+        gdf.to_file(file_path, driver='ESRI Shapefile')
+
+    @staticmethod
+    def plot_gdf(gdfs, title="GeoDataFrame Plot", colors=None, figsize=(10, 10), alpha=0.5, basemap=None):
+        """
+        plot a single, or multiple geopandas geodataframes
+
+        Parameters:
+        gdfs (list): a list of geodataframes to plot
+        title (str): Title of the plot.
+        figsize (tuple): Size of the figure (width, height).
+        colors (tuple): Color of the geometries as touple. will not throw an error if not the same length as gdfs
+        but you will really want it to be the same length of the list of gdf's
+        alpha (float): Transparency level of the geometries (0 to 1).
+        """
+        # Create a plot
+        fig, ax = plt.subplots(figsize=figsize)
+        bm_count = 0
+        if basemap is not None:
+            basemaps = []
+            if isinstance(basemap, list):
+                for p in basemap:
+                    bm = gpd.read_file(p)
+                    bm = bm.to_crs(gdfs[0].crs)
+                    basemaps.append(bm)
+                    bm_count += 1
+            else:
+                bm = gpd.read_file(basemap)
+                bm = bm.to_crs(gdfs[0].crs)
+                basemaps.append(bm)
+                bm_count += 1
+            gdfs = basemaps + gdfs
+
+        if colors is None:
+            colors = ColorTools.get_random_color_list(len(gdfs) + bm_count)
+
+        for i, gdf in enumerate(gdfs):
+            if gdf is not None:
+                gdf.plot(ax=ax, color=colors[i % len(colors)], alpha=alpha)
+
+        ax.set_title(title)
+        plt.show()
+
+
+if __name__ == "__main__":
+    pass
