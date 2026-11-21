@@ -35,7 +35,7 @@ Thumbs.db
 
 # Ignore large GIS source data and generated spatial outputs
 # This keeps shapefiles, geodatabases, and other big raster/vector data out of git.
-gis/
+data/
 
 # Optional: ignore common generated GIS artifacts if they are created in project folders
 *.shp
