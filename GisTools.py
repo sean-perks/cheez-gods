@@ -1,11 +1,13 @@
 from ColorTools import *
 import matplotlib.pyplot as plt
-
+import rasterio
+import rasterio.mask
 from input_validation import *
 import geopandas as gpd
-from shapely.geometry import Point, LineString
+from shapely.geometry import Point, shape
 import numpy as np
 import os
+from rasterio.features import shapes
 
 
 class GisTools:
@@ -92,7 +94,159 @@ class GisTools:
         ax.set_title(title)
         plt.show()
 
+    @classmethod
+    def raster_to_gdf_poly(cls, raster, min=None, max=None, dissolve=True,
+                           band=1, target_crs=None):
+        """Convert raster cells in a value range to polygons.
 
+        The result uses the raster CRS. Pass target_crs to reproject it.
+        """
+        data, metadata = cls.read_raster(raster, band)
+        masked_data = cls.mask_raster_by_range(
+            data, min, max, metadata["nodata"]
+        )
+        mask = ~np.isnan(masked_data)
+        if not mask.any():
+            return None
+
+        records = [
+            {'geometry': shape(geom), 'value': value}
+            for geom, value in shapes(masked_data, mask=mask,
+                                      transform=metadata["transform"])
+        ]
+
+        raster_crs = metadata["crs"]
+        if raster_crs is None:
+            raise ValueError("Raster has no CRS; polygons cannot be assigned coordinates safely")
+
+        gdf = gpd.GeoDataFrame.from_records(records, crs=raster_crs)
+        gdf = gdf.set_geometry("geometry")
+
+        if dissolve:
+            gdf = gdf.dissolve(by="value", as_index=False)
+        if target_crs is not None:
+            gdf = gdf.to_crs(target_crs)
+        return gdf
+
+    @staticmethod
+    def read_raster(file_path, band=1, clip_gdf=None):
+        """Read a raster band, optionally clipping it to a GeoDataFrame.
+
+        Clipping avoids loading the full raster and applies the polygon mask
+        to the returned array. The GeoDataFrame is reprojected to the raster CRS.
+        """
+        with rasterio.open(file_path) as src:
+            if clip_gdf is None:
+                data = src.read(band)
+                transform = src.transform
+            else:
+                if src.crs is None:
+                    raise ValueError("Raster has no CRS")
+                if getattr(clip_gdf, "crs", None) is None:
+                    raise ValueError("Clipping GeoDataFrame has no CRS")
+                if clip_gdf.empty:
+                    raise ValueError("Clipping GeoDataFrame is empty")
+
+                clipping_gdf = clip_gdf.to_crs(src.crs)
+                data, transform = rasterio.mask.mask(
+                    src,
+                    clipping_gdf.geometry,
+                    crop=True,
+                    indexes=band,
+                    filled=False,
+                    all_touched=False,
+                )
+
+                data = np.ma.asarray(data)
+                if data.ndim == 3:
+                    data = data[0]
+
+            metadata = {
+                'driver': src.driver,
+                'count': src.count,
+                'width': data.shape[-1],
+                'height': data.shape[-2],
+                'crs': src.crs,
+                'transform': transform,
+                'nodata': src.nodata,
+            }
+
+        return data, metadata
+
+    @staticmethod
+    def extract_raster_value_at_point(raster_path, latitude, longitude, band=1, point_crs='EPSG:4326'):
+        """Return the raster value at a single latitude/longitude point.
+
+        Parameters:
+        - raster_path (str): Path to the raster file.
+        - latitude (float): Latitude in decimal degrees.
+        - longitude (float): Longitude in decimal degrees.
+        - band (int): Raster band to sample (default 1).
+        - point_crs (str): CRS of the input point. Defaults to WGS84.
+
+        Returns:
+        - value: The sampled raster value or None if the point cannot be sampled.
+        """
+        with rasterio.open(raster_path) as src:
+            if src.crs is None:
+                raise ValueError("Raster has no CRS")
+
+            point = (longitude, latitude)
+            if not src.crs == rasterio.crs.CRS.from_user_input(point_crs):
+                x, y = rasterio.warp.transform(point_crs, src.crs, [point[0]], [point[1]])
+                point = (x[0], y[0])
+
+            values = list(src.sample([point], indexes=band))
+            if not values:
+                return None
+            sampled = values[0]
+            if sampled is None or len(sampled) == 0:
+                return None
+            return sampled[0]
+
+    @staticmethod
+    def mask_raster_by_range(data, min_val, max_val, nodata=None):
+        """Return the raster with cells outside the range/nodata masked as NaN."""
+        data = np.asarray(data)
+        valid = np.isfinite(data)
+        if nodata is not None:
+            valid &= data != nodata
+
+        if min_val is not None and min_val != "None":
+            valid &= data >= min_val
+        if max_val is not None and max_val != "None":
+            valid &= data <= max_val
+
+        return np.where(valid, data, np.nan).astype(np.float32)
+
+    @classmethod
+    def clip_raster_to_polygon(cls, raster_path, shapefile_path, output_path, band=1):
+        """Clip a raster to the extent of a polygon shapefile."""
+        with rasterio.open(raster_path) as src:
+            raster_crs = src.crs
+            if raster_crs is None:
+                raise ValueError("Raster has no CRS")
+
+            shp = gpd.read_file(shapefile_path)
+            if shp.crs is None:
+                raise ValueError("Clipping data has no CRS")
+
+            shp = shp.to_crs(raster_crs)
+            out_image, out_transform = rasterio.mask.mask(
+                src, shp.geometry, crop=True, indexes=band
+            )
+            out_meta = src.meta.copy()
+
+            out_meta.update({
+                "count": 1,
+                "height": out_image.shape[1],
+                "width": out_image.shape[2],
+                "transform": out_transform
+            })
+
+        # Write the clipped raster to a new file
+        with rasterio.open(output_path, 'w', **out_meta) as dest:
+            dest.write(out_image)
 
 
 if __name__ == "__main__":
