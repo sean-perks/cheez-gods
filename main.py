@@ -58,17 +58,19 @@ if __name__ == "__main__":
     c_gdf = eez_200nm[eez_200nm["TERRITORY1"].isin(country_list)]
     GisTools.plot_gdf([c_gdf])
 
-    src = rasterio.open(gebco_filepath)
-    show(src)
+    data, meta = GisTools.read_raster(gebco_filepath, clip_gdf=c_gdf)
 
-    print(src.crs)
-    print(c_gdf.crs)
+    NODATA = -32768
+    arr = data.astype("float32").filled(np.nan)  # masked cells become NaN
+    # or keep the dtype: arr = data.filled(NODATA)
 
     stats = zonal_stats(
-        c_gdf, gebco_filepath,
+        c_gdf,
+        arr,
+        affine=meta["transform"],
+        nodata=np.nan if arr.dtype.kind == "f" else NODATA,
         stats=["count", "min", "max", "mean", "median", "std"],
         add_stats={"deep_cells": deep_frac_cells},
-        nodata=None,
         all_touched=False,
     )
 
