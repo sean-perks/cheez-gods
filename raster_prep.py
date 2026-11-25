@@ -9,7 +9,7 @@ try:
     mosaic, transform = merge(
         srcs,
         method="first",
-        nodata=srcs[0].nodd ata,
+        nodata=srcs[0].noddata,
     )
 
     profile = srcs[0].profile
