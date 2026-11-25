@@ -75,6 +75,6 @@ if __name__ == "__main__":
     by_eez = df.groupby("TERRITORY1", as_index=False)[["area_under_threshold", "eez_area"]].sum()
     by_eez["pct_deep"] = 100 * by_eez["area_under_threshold"] / by_eez["eez_area"]
 
-    by_eez.to_csv(r"data/output/uk_deep3.csv", index=False)
+    #by_eez.to_csv(r"data/output/uk_deep3.csv", index=False)
 
     
