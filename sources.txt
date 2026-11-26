@@ -1,0 +1,8 @@
+data:
+https://download.gebco.net/
+https://marineregions.org/downloads.php
+
+methods:
+https://www.python-remote-sensing.com/core-raster-fundamentals-stac-mapping/zonal-statistics-and-vector-raster-integration/computing-zonal-statistics-with-rasterstats/
+https://pythonhosted.org/rasterstats/
+

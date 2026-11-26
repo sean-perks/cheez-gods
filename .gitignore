@@ -33,11 +33,11 @@ env/
 .DS_Store
 Thumbs.db
 
-# Ignore large GIS source data and generated spatial outputs
-# This keeps shapefiles, geodatabases, and other big raster/vector data out of git.
+# Ignore large GIS source data and generated spatial outputs and personal/irrelevant notes and such
 data/
+scrap_notes/
 
-# Optional: ignore common generated GIS artifacts if they are created in project folders
+# ignore common generated GIS artifacts if they are created in project folders
 *.shp
 *.shx
 *.dbf
@@ -53,5 +53,3 @@ data/
 *.aux.xml
 *.xml
 
-# Keep project source files tracked; only ignore data-heavy outputs.
-# If you later want to track a specific GIS file, use git add -f <file>
