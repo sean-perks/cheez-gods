@@ -4,12 +4,13 @@ import os
 from osgeo import gdal
 
 # The purpose of this script is to merge all of GEBCO's .tif files into one global .tif.
+# The data from is downloaded in multiple parts. I want them combined for global analysis.
 
 
 gebco_fold = r"data/gebco_2026_sub_ice_topo_geotiff"
 files = sorted([os.path.join(gebco_fold, p) for p in os.listdir(gebco_fold) if p.endswith(".tif")])
 
-## Below is mostly LLM generated.
+## Below is mostly LLM generated
 
 # By default, GDAL's Python bindings silently return None when something
 # fails (bad path, unreadable file, etc.), which leads to confusing errors
@@ -17,8 +18,8 @@ files = sorted([os.path.join(gebco_fold, p) for p in os.listdir(gebco_fold) if p
 gdal.UseExceptions()
 
 # GDAL keeps recently used raster blocks in RAM so it doesn't re-read them
-# from disk. This sets that cache to 2 GB (2 * 1024^3 bytes). Since you have
-# 15.8 GB usable, this is safe and speeds up the read/compress/write cycle.
+# from disk. This sets that cache to 2 GB (2 * 1024^3 bytes).
+# Assumes 15.8 GB usable RAM, 2gb is safe and speeds up the read/compress/write cycle.
 # Without it, GDAL uses a small default (~5% of RAM).
 gdal.SetCacheMax(2 * 1024**3)  # 2 GB block cache, plenty
 

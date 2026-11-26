@@ -37,7 +37,7 @@ if __name__ == "__main__":
     """)
 
     eez_filepath = r"data/World_EEZ_v12_20231025/eez_v12.shp"
-    gebco_filepath = r"data/GEBCO_21_Nov_2026_1c4f41d3d3eb/gebco_2026_sub_ice_n65.0_s45.0_w-20.0_e10.0_geotiff.tif"
+    gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
     eez_gdf = gpd.read_file(eez_filepath)
 
     eez_200nm = eez_gdf[
@@ -54,22 +54,23 @@ if __name__ == "__main__":
         "geometry"
     ]].copy()
 
-    country_list = ["Ireland", "ScotLand", "United Kingdom"]
+    country_list = ["Ireland", "ScotLand", "United Kingdom", "New Zealand", "Japan"]
     c_gdf = eez_200nm[eez_200nm["TERRITORY1"].isin(country_list)]
     GisTools.plot_gdf([c_gdf])
-
+    print("Reading data...")
     data, meta = GisTools.read_raster(gebco_filepath, clip_gdf=c_gdf)
 
-    NODATA = -32768
+    NODATA = -99999
     arr = data.astype("float32").filled(np.nan)  # masked cells become NaN
     # or keep the dtype: arr = data.filled(NODATA)
 
+    print("Runnin zonal stats..")
     stats = zonal_stats(
         c_gdf,
         arr,
         affine=meta["transform"],
         nodata=np.nan if arr.dtype.kind == "f" else NODATA,
-        stats=["count", "min", "max", "mean", "median", "std"],
+        stats=["count", "min", "max", "mean"],
         add_stats={"deep_cells": deep_frac_cells},
         all_touched=False,
     )
