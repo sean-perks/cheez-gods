@@ -9,6 +9,7 @@ import geopandas as gpd
 import pandas as pd
 from shapely.geometry.polygon import orient
 from GisTools import *
+import pprint
 
 
 DEPTH = 6000
@@ -66,7 +67,7 @@ if __name__ == "__main__":
     # https://www.gebco.net/data-products/gridded-bathymetry-data
     gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
     # user selected country of interest
-    country_list = ["New Zealand"]
+    country_list = ["New Zealand", "Christmas Island", "Alaska"]
     # choose "TERRITORY1" or "SOVERIGN1"
     eez_column = "TERRITORY1"
 
@@ -83,7 +84,14 @@ if __name__ == "__main__":
         # for each country in the filtered gdf
         c = 1
         total = len(gdf)
-        for eez_id, eez_geom in zip(gdf[eez_column], gdf.geometry):
+        rows = {}
+        for i, row in gdf.iterrows():
+            eez_geom = row['geometry']
+            eez_id = row[eez_column]
+            rows.setdefault(eez_id,
+                            {"min_depth": 99999, "max_depth": -99999, "count": [], "mean": [],
+                             "area_under_threshold": 0, f"{eez_column}_eez_area": 0})
+
 
             print(f"{eez_id}: {c} of {total}")
 
@@ -96,11 +104,11 @@ if __name__ == "__main__":
                                 affine=transform,
                                 nodata=np.nan if data.dtype.kind == "f" else 9999,
                                 stats=["min", "max", "count", "mean"])
-            print(eez_id, stats)
 
             deep = (data < -DEPTH) & ~np.ma.getmaskarray(data)
             polys = [shape(g) for g, v in shapes(deep.astype("uint8"),
                                                  mask=deep, transform=transform)]
+
             deep_poly = unary_union(polys).intersection(eez_geom) if polys else None
             print(type(deep_poly))
 
@@ -108,15 +116,23 @@ if __name__ == "__main__":
                 deep_poly is not None and not deep_poly.is_empty else \
                 0.0
             eez_area = geodesic_area(eez_geom, geodesic)
+            print(f"Before: ")
+            pprint.pp(rows)
 
-            # @fixme this is a mean of means plus it is by raster cell not area so mean is inaccurate
-            results.append((eez_id, stats[0]['min'], stats[0]['max'], stats[0]['mean'], area_under_threshold, eez_area))
+            # @fixme the mean is by raster cell not area so mean is inaccurate
+            rows[eez_id]["min_depth"] = max(rows[eez_id]["min_depth"], stats[0]['min'])
+            rows[eez_id]["max_depth"] = min(rows[eez_id]["max_depth"], stats[0]['max'])
+            rows[eez_id]["count"].append(stats[0]['count'])
+            rows[eez_id]["mean"].append(stats[0]['mean'])
+            rows[eez_id]["area_under_threshold"] += area_under_threshold
+            rows[eez_id][f"{eez_column}_eez_area"] += eez_area
+            print("\nafter: ")
+            pprint.pp(rows)
+
             c += 1
-            print()
-
     # @fixme make this a dictionary inside the for loop and group by manually/on the fly
     df = pd.DataFrame(results, columns=[eez_column, "min_depth", "max_depth", "mean_depth", "area_under_threshold", "eez_area"])
     by_eez = df.groupby(eez_column, as_index=False).agg({"area_under_threshold": "sum", "eez_area": "sum", "min_depth": "min", "max_depth": "max", "mean_depth": "mean"})
     by_eez["pct_deep"] = 100 * by_eez["area_under_threshold"] / by_eez["eez_area"]
 
-    by_eez.to_csv(r"data/output/terrtest.csv", index=False)
+    ##by_eez.to_csv(r"data/output/terrtest.csv", index=False)
