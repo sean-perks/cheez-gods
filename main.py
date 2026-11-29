@@ -73,7 +73,7 @@ if __name__ == "__main__":
 
     # filters gdf on seleced countries
     gdf = gdf[gdf[eez_column].isin(country_list)]
-    GisTools.plot_gdf([gdf])
+    #GisTools.plot_gdf([gdf])
     # 'explodes' multipart polygons into new rows. Not necessarily needed
     gdf = gdf.explode(index_parts=False)
     # use the geodesic from the actual crs for better area accuracy
@@ -89,7 +89,7 @@ if __name__ == "__main__":
             eez_geom = row['geometry']
             eez_id = row[eez_column]
             rows.setdefault(eez_id,
-                            {"min_depth": 99999, "max_depth": -99999, "count": [], "mean": [],
+                            {"min_depth": -99999, "max_depth": 99999, "count": [], "mean": [],
                              "area_under_threshold": 0, f"{eez_column}_eez_area": 0})
 
 
@@ -110,27 +110,23 @@ if __name__ == "__main__":
                                                  mask=deep, transform=transform)]
 
             deep_poly = unary_union(polys).intersection(eez_geom) if polys else None
-            print(type(deep_poly))
 
             area_under_threshold = geodesic_area(deep_poly, geodesic) if \
                 deep_poly is not None and not deep_poly.is_empty else \
                 0.0
             eez_area = geodesic_area(eez_geom, geodesic)
-            print(f"Before: ")
-            pprint.pp(rows)
 
             # @fixme the mean is by raster cell not area so mean is inaccurate
-            rows[eez_id]["min_depth"] = max(rows[eez_id]["min_depth"], stats[0]['min'])
-            rows[eez_id]["max_depth"] = min(rows[eez_id]["max_depth"], stats[0]['max'])
+            rows[eez_id]["min_depth"] = max(rows[eez_id]["min_depth"], stats[0]['max'])
+            rows[eez_id]["max_depth"] = min(rows[eez_id]["max_depth"], stats[0]['min'])
             rows[eez_id]["count"].append(stats[0]['count'])
             rows[eez_id]["mean"].append(stats[0]['mean'])
             rows[eez_id]["area_under_threshold"] += area_under_threshold
             rows[eez_id][f"{eez_column}_eez_area"] += eez_area
-            print("\nafter: ")
-            pprint.pp(rows)
 
             c += 1
     # @fixme make this a dictionary inside the for loop and group by manually/on the fly
+    df = pd.DataFrame(rows.values(), index=rows.keys()).reset_index()
     df = pd.DataFrame(results, columns=[eez_column, "min_depth", "max_depth", "mean_depth", "area_under_threshold", "eez_area"])
     by_eez = df.groupby(eez_column, as_index=False).agg({"area_under_threshold": "sum", "eez_area": "sum", "min_depth": "min", "max_depth": "max", "mean_depth": "mean"})
     by_eez["pct_deep"] = 100 * by_eez["area_under_threshold"] / by_eez["eez_area"]
