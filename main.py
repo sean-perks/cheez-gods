@@ -13,11 +13,17 @@ import pprint
 
 
 DEPTH = 6000
-
-eez_filepath = r"data/World_EEZ_v12_20231025/eez_v12.shp"
-gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
+on_pi = True
+if on_pi:
+    eez_filepath = r"/mnt/nas"
+    gebco_filepath = r""
+else:
+    eez_filepath = r"data/World_EEZ_v12_20231025/eez_v12.shp"
+    gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
+print(os.listdir(eez_filepath))
+asd
 eez_gdf = gpd.read_file(eez_filepath)
-
+os.listdir(eez_filepath)
 
 # prep eez poly by filtering to only the 200nm polygons (the eez) and keep relevant columns
 def eez_gdf_to_200nm_gdf(gdf):
@@ -88,23 +94,25 @@ if __name__ == "__main__":
         for i, row in gdf.iterrows():
             eez_geom = row['geometry']
             eez_id = row[eez_column]
+            # initiate a dictionary min depth is really the highest nunber
+            # max depth is the lowest number
             rows.setdefault(eez_id,
                             {"min_depth": -99999, "max_depth": 99999, "count": [], "mean": [],
                              "area_under_threshold": 0, f"{eez_column}_eez_area": 0})
 
 
             print(f"{eez_id}: {c} of {total}")
-
             # clip raster to this EEZ's bounding window
             data, transform = rasterio.mask.mask(
                 src, [eez_geom], crop=True, indexes=1, filled=False
             )
-
+            # cell based raster stats. does not make mean accurate for 
+            # N and S latitudes. buuut idk if it maters
             stats = zonal_stats(eez_geom, data,
                                 affine=transform,
                                 nodata=np.nan if data.dtype.kind == "f" else 9999,
                                 stats=["min", "max", "count", "mean"])
-
+            
             deep = (data < -DEPTH) & ~np.ma.getmaskarray(data)
             polys = [shape(g) for g, v in shapes(deep.astype("uint8"),
                                                  mask=deep, transform=transform)]
@@ -131,4 +139,4 @@ if __name__ == "__main__":
     by_eez = df.groupby(eez_column, as_index=False).agg({"area_under_threshold": "sum", "eez_area": "sum", "min_depth": "min", "max_depth": "max", "mean_depth": "mean"})
     by_eez["pct_deep"] = 100 * by_eez["area_under_threshold"] / by_eez["eez_area"]
 
-    ##by_eez.to_csv(r"data/output/terrtest.csv", index=False)
+    # by_eez.to_csv(r"data/output/terrtest.csv", index=False)
