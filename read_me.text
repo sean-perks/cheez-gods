@@ -1,13 +1,9 @@
 
 The purpose of this program is to explore ocean depth statistics for different countries Exclusive Economic Zones (EEZ's)
-
-EEZ's are up to 200 nm of territory extending beyond a country. How do the ocean depths compare between countries?
-
-
 Use cg_main for a menu driven program with options to export a csv or shapefiles.
 
+MUST DOWNLOAD OWN GEBCO DATA from: https://download.gebco.net/
 
-If updating data or using your own data, use raster_prep.py fo merge all the gebco geotiffs together.
 
 
 

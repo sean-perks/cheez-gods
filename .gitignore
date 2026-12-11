@@ -38,18 +38,8 @@ data/testing/
 scrap_notes/
 
 # ignore common generated GIS artifacts if they are created in project folders
-*.shp
-*.shx
-*.dbf
-*.prj
-*.cpg
-*.sbx
-*.sbn
-*.gdb/
-*.gpkg
-*.tif
-*.tiff
 *.img
 *.aux.xml
 *.xml
+*.tif
 
