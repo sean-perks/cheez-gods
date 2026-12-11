@@ -215,10 +215,19 @@ if __name__ == "__main__":
 
     ### READ DATA ###
     # World EEZ v12 (2023-10-25, 122 MB) from https://marineregions.org/downloads.php
-    eez_filepath = r"data/World_EEZ_v12_20231025/eez_v12.shp"
+    eez_filepath = r"data/World_EEZ/eez_v12.shp"
+    if not os.path.exists(eez_filepath):
+        print("EEZ Data not found. Download the shapefile from https://marineregions.org/downloads.php")
+        print("Then put it in the 'World_EEZ' folder")
+        exit(0)
     # merged geotifs (merged using raster_prep.py) from GEBCO_2026 Grid (sub-ice topo/bathy) Data GeoTif zip:
     # https://www.gebco.net/data-products/gridded-bathymetry-data
     gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
+    if not os.path.exists(eez_filepath):
+        print("Global ocean depth data not found.")
+        print("Download the raster from https://www.gebco.net/data-products/gridded-bathymetry-data#global")
+        print("Then run raster_prep.py to merge files. then put it in the 'gebco_sub_ice_topo_geotif' folder")
+        exit(0)
     eez_gdf = gpd.read_file(eez_filepath)
     gdf = eez_gdf_to_200nm_gdf(eez_gdf)
     # https://wpds.prb.org/2026

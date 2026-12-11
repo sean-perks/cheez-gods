@@ -2,7 +2,11 @@
 The purpose of this program is to explore ocean depth statistics for different countries Exclusive Economic Zones (EEZ's)
 Use cg_main for a menu driven program with options to export a csv or shapefiles.
 
-MUST DOWNLOAD OWN GEBCO DATA from: https://download.gebco.net/
+MUST DOWNLOAD OWN GEBCO DATA from: https://www.gebco.net/data-products/gridded-bathymetry-data#global
+
+1. choose: GEBCO_2026 Grid (sub-ice topo/bathy)
+2. this is a huge download and might fail multiple times/take several hours.
+3. unzip the file then run raster_prep to combine all of the files into one geotif.
 
 
 

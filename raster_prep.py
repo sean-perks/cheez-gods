@@ -2,14 +2,18 @@ from rasterio.merge import merge
 import rasterio
 import os
 from osgeo import gdal
+from input_validation import *
 
 # The purpose of this script is to merge all of GEBCO's .tif files into one global .tif.
 # The data from is downloaded in multiple parts. I want them combined for global analysis.
 
+print("Select the folder with your unziped GEBCO_2026 Grid (sub-ice topo/bathy) data.")
+print("download data from: https://www.gebco.net/data-products/gridded-bathymetry-data#global")
 # folder containing the geotiffs to be combined into one
-gebco_fold = r"data/gebco_2026_sub_ice_topo_geotiff"
-files = sorted([os.path.join(gebco_fold, p) for p in os.listdir(gebco_fold) if p.endswith(".tif")])
+gebco_fold = ask_open_file_or_folder(file=False)
 
+files = sorted([os.path.join(gebco_fold, p) for p in os.listdir(gebco_fold) if p.endswith(".tif")])
+out_file = os.path.join(gebco_fold, "gebco_merged.tif")
 
 
 # this makes GDAL raise a normal Python exception
@@ -23,7 +27,7 @@ vrt = gdal.BuildVRT("gebco.vrt", files)
 
 # Translate = read from a source raster and write a new one.
 gdal.Translate(
-    "gebco_merged.tif",   # output file
+    out_file,   # output file
     vrt,                  # input: the virtual mosaic built above
     creationOptions=[
         # compress the data with DEFLATE (zlib, lossless)

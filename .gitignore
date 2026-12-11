@@ -39,7 +39,13 @@ scrap_notes/
 
 # ignore common generated GIS artifacts if they are created in project folders
 *.img
-*.aux.xml
+*.aux
 *.xml
 *.tif
+*.cpg
+*.dbf
+*.prj
+*.qmd
+*.shp
+*.shx
 
