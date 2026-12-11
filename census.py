@@ -1,30 +1,64 @@
 import pandas as pd
+import numpy as np
 
 
-IDB_FILE = "data/idbzip/idbsingleyear.txt"
+def prepare_census(census_df):
+    census_df = pd.read_csv(wpds_census)
+    # subset census to just include population
+    census_df = census_df[census_df['indicator_code'] == 'population']
+    # wpds pop units are in millions
+    census_df['population'] = [int(v * 1000000) for v in census_df['value']]
+
+    return census_df
 
 
-df = pd.read_csv(
-    IDB_FILE,
-    sep="|",
-    header=0,
-    dtype={"GEO_ID": "string"},
-)
-df.columns = [column.removeprefix("#") for column in df.columns]
+def calculate_eez_dspc(cheez_df, census_df, eez_column):
+    pop_list = []
+    for t in cheez_df[eez_column]:
+        match = np.nan
+        for index, row in census_df.iterrows():
+            if t.lower() == row['name'].lower():
+                match = row['population']
+                pop = row['population']
+        pop_list.append(match)
 
-# GEO_ID ends with a two-character GENC country/area code.
-df["GENC"] = df["GEO_ID"].str[-2:]
+    cheez_df['population'] = pop_list
 
-print("shape:", df.shape)
-print("columns:", df.columns.tolist())
-print("dtypes:")
-print(df.dtypes)
-print("\nhead:")
-print(df.head())
-print("\nyears:", df["YR"].min(), "through", df["YR"].max(),
-      "(" + str(df["YR"].nunique()) + " years)")
-print("ages:", df["AGE"].min(), "through", df["AGE"].max(),
-      "(" + str(df["AGE"].nunique()) + " values)")
-print("sex codes:")
-print({0: "Both sexes", 1: "Male", 2: "Female"})
-print("geographies:", df["GEO_ID"].nunique())
+    # get only non-zero values for area under threshold
+    deep_df = cheez_df[cheez_df['area_under_threshold'] > 0]
+
+    # add "deep sea per capita" column
+    dspc_m2 = []
+    for i, r in deep_df.iterrows():
+        if np.isnan(r['population']):
+            dspc_m2.append(np.nan)
+        else:
+            dspc_m2.append(int((r['area_under_threshold'] / 0.000001) / r['population']))
+
+    deep_df['hadal_m2_per_capita'] = dspc_m2
+    deep = deep_df.sort_values(by='hadal_m2_per_capita', ascending=False)
+
+    return deep
+
+
+if __name__ == "__main__":
+    # https://wpds.prb.org/2026
+    wpds_census = r"data/prb-wpds-2026-flat-en.csv"
+
+    # created in main.py
+    cheez_soverign = r"data/output/EEZ Hadal Depths_by_sovereign1.csv"
+    cheez_territory = r"data/output/EEZ Hadal Depths.csv"
+
+    cheez_sovereign_df = pd.read_csv(cheez_soverign)
+    cheez_territory_df = pd.read_csv(cheez_territory)
+
+    cdf = prepare_census(wpds_census)
+
+    deep_sov = calculate_eez_dspc(cheez_sovereign_df, cdf, 'SOVEREIGN1')
+    deep_ter = calculate_eez_dspc(cheez_territory_df, cdf, 'TERRITORY1')
+
+    deep_sov.to_csv(r"data/output/deep_eez_sovereign.csv", index=False)
+    deep_ter.to_csv(r"data/output/deep_eez_territory.csv", index=False)
+
+
+

@@ -1,8 +1,12 @@
-data:
+gis data:
 https://download.gebco.net/
 https://marineregions.org/downloads.php
+
+census data:
+https://wpds.prb.org/2026
 
 methods:
 https://www.python-remote-sensing.com/core-raster-fundamentals-stac-mapping/zonal-statistics-and-vector-raster-integration/computing-zonal-statistics-with-rasterstats/
 https://pythonhosted.org/rasterstats/
+
 
