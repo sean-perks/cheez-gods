@@ -46,10 +46,12 @@ def eez_gdf_to_200nm_gdf(eez_gdf):
 
 def welcome():
     print("""
-                              *
-                    Welcome to CHEEZ GODS
-        Country Hadal EEZ and Global Ocean Depth Statistics
-                              *
+                                  *
+                        Welcome to CHEEZ GODS
+            Country Hadal EEZ and Global Ocean Depth Statistics
+                                  *
+                              
+    
 
         """)
 
@@ -192,7 +194,9 @@ def choose_countries_and_eez_col():
     """get countries of interest and eez column from user"""
     print("""
     
-    This program uses Exclusive Economic Zones (EEZ's) from https://marineregions.org/downloads.php
+    This program uses Exclusive Economic Zones (EEZ's) from https://marineregions.org/downloads.php and global depth
+    raster data: GEBCO_2026 Grid (sub-ice topo/bathy) GeoTif https://www.gebco.net/data-products/gridded-bathymetry-data
+    to return stats about specific country EEZ's
     
     A choice must be made to filter countries by Territory or by Sovereign Nation. 
     
