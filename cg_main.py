@@ -11,17 +11,7 @@ from shapely.geometry.polygon import orient
 from GisTools import *
 import pprint
 import os
-
-DEPTH = 6000
-on_pi = False
-if on_pi:
-    eez_filepath = r"/mnt/nas"
-    gebco_filepath = r""
-else:
-    eez_filepath = r"data/World_EEZ_v12_20231025/eez_v12.shp"
-    gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
-
-eez_gdf = gpd.read_file(eez_filepath)
+import census
 
 
 # prep eez poly by filtering to only the 200nm polygons (the eez) and keep relevant columns
@@ -46,22 +36,21 @@ def eez_gdf_to_200nm_gdf(eez_gdf):
 
 def welcome():
     print("""
-                                  *
-                        Welcome to CHEEZ GODS
-            Country Hadal EEZ and Global Ocean Depth Statistics
-                                  *
-                              
-    
-
+                                          *
+                                Welcome to CHEEZ GODS
+                    Country Hadal EEZ and Global Ocean Depth Statistics
+                                          *
+        
+        This program returns ocean depth statistics for a chosen depth threshold within
+                         chosen Exclusive Economic Zones (EEZ's) 
         """)
 
 
-def add_to_map_package(gdf, map_package):
+def add_to_map_package(gdf, map_package, eez_id, c, deep_poly):
     file = os.path.join(r"data/output/deep_poly_tests", f"{eez_id}_{c}.shp")
     gdf1 = gpd.GeoDataFrame({eez_column: [f"{eez_id}_{c}"]}, geometry=[deep_poly])
     gdf1 = gdf1.set_crs("EPSG:4326")
     GisTools.write_shapefile_from_gdf(gdf1, file)
-
 
 
 def weighted_mean(count_list, mean_list, round_place=None):
@@ -194,10 +183,6 @@ def choose_countries_and_eez_col():
     """get countries of interest and eez column from user"""
     print("""
     
-    This program uses Exclusive Economic Zones (EEZ's) from https://marineregions.org/downloads.php and global depth
-    raster data: GEBCO_2026 Grid (sub-ice topo/bathy) GeoTif https://www.gebco.net/data-products/gridded-bathymetry-data
-    to return stats about specific country EEZ's
-    
     A choice must be made to filter countries by Territory or by Sovereign Nation. 
     
     'TERRITORY1' filters the EEZ by territory, meaning each territory of a nation is treated independently
@@ -210,26 +195,52 @@ def choose_countries_and_eez_col():
     # choose "TERRITORY1" or "SOVEREIGN1"
     eez_column = select_item_by_number(prompt="Select: ", error="Nope", choices=["TERRITORY1", "SOVEREIGN1"])
     # user selected country of interest
-    country_list = ["New Zealand", "Tonga", "Ireland", "Alaska"]
+    country_list = ["New Zealand", "Tonga", "Ireland", "United States"]
 
 
     return country_list, eez_column
 
 
+def get_threshold_depth():
+    print("""
+        Chose your depth threshold. Values greater than (deeper) or equal to this number will be kept and used
+        for "Area Under Threshold" statistics.
+    """)
+    num = input_int("Enter depth threshold: ", "Nope. Must be greater than 0.", ge=0)
+    return num
+
+
 if __name__ == "__main__":
     welcome()
-    # World EEZ v12 (2023-10-25, 122 MB) from https://marineregions.org/downloads.php
-    gdf = eez_gdf_to_200nm_gdf(eez_gdf)
 
+    ### READ DATA ###
+    # World EEZ v12 (2023-10-25, 122 MB) from https://marineregions.org/downloads.php
+    eez_filepath = r"data/World_EEZ_v12_20231025/eez_v12.shp"
     # merged geotifs (merged using raster_prep.py) from GEBCO_2026 Grid (sub-ice topo/bathy) Data GeoTif zip:
     # https://www.gebco.net/data-products/gridded-bathymetry-data
     gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
+    eez_gdf = gpd.read_file(eez_filepath)
+    gdf = eez_gdf_to_200nm_gdf(eez_gdf)
+    # https://wpds.prb.org/2026
+    wpds_census = r"data/wpds_census_2026/prb-wpds-2026-flat-en.csv"
+    cdf = census.prepare_census(wpds_census)
 
+
+    ### GET USER DATA ###
     country_list, eez_column = choose_countries_and_eez_col()
+    # area under threshold
+    depth = get_threshold_depth()
 
+    print("Calculating...")
     # filters gdf on seleced countries
     gdf = gdf[gdf[eez_column].isin(country_list)]
-    GisTools.plot_gdf([gdf])
+    #GisTools.plot_gdf([gdf])
 
-    df = create_cheez_gods(gdf, gebco_filepath, eez_column, DEPTH)
+    # get ocean depth stats for chosen eez's and thresh
+    df = create_cheez_gods(gdf, gebco_filepath, eez_column, depth)
+
+    # add deep sea per capita
+    print("\nAdding census data...\n")
+    df = census.calculate_eez_dspc(df, cdf, eez_column, depth)
     df.to_csv(r"data/output/test_1.csv", index=False)
+

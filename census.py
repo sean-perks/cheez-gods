@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 
 
-def prepare_census(census_df):
+def prepare_census(wpds_census):
     census_df = pd.read_csv(wpds_census)
     # subset census to just include population
     census_df = census_df[census_df['indicator_code'] == 'population']
@@ -12,31 +12,32 @@ def prepare_census(census_df):
     return census_df
 
 
-def calculate_eez_dspc(cheez_df, census_df, eez_column):
+def calculate_eez_dspc(cheez_df, census_df, eez_column, depth):
+    per_cap_col = f'deeper_than_{depth}_per_capita'
     pop_list = []
     for t in cheez_df[eez_column]:
         match = np.nan
         for index, row in census_df.iterrows():
             if t.lower() == row['name'].lower():
                 match = row['population']
-                pop = row['population']
+
         pop_list.append(match)
 
     cheez_df['population'] = pop_list
 
     # get only non-zero values for area under threshold
-    deep_df = cheez_df[cheez_df['area_under_threshold'] > 0]
+    #deep_df = cheez_df[cheez_df['area_under_threshold'] > 0]
 
     # add "deep sea per capita" column
     dspc_m2 = []
-    for i, r in deep_df.iterrows():
-        if np.isnan(r['population']):
+    for i, r in cheez_df.iterrows():
+        if np.isnan(r['population']) or r['population'] == 0:
             dspc_m2.append(np.nan)
         else:
             dspc_m2.append(int((r['area_under_threshold'] / 0.000001) / r['population']))
 
-    deep_df['hadal_m2_per_capita'] = dspc_m2
-    deep = deep_df.sort_values(by='hadal_m2_per_capita', ascending=False)
+    cheez_df[per_cap_col] = dspc_m2
+    deep = cheez_df.sort_values(by=per_cap_col, ascending=False)
 
     return deep
 
