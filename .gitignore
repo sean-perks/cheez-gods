@@ -35,6 +35,8 @@ Thumbs.db
 
 # Ignore large GIS source data and generated spatial outputs and personal/irrelevant notes and such
 data/testing/
+data/output
+
 scrap_notes/
 
 # ignore common generated GIS artifacts if they are created in project folders
