@@ -201,7 +201,7 @@ def choose_countries_and_eez_col():
     A choice must be made to filter countries by Territory or by Sovereign Nation. 
     
     'TERRITORY1' filters the EEZ by territory, meaning each territory of a nation is treated independently
-    Example: Puerto Rico is now searchable
+    Example: Puerto Rico is now searchable and is separate from the United States
     
     'SOVEREIGN1' filters the EEZ by sovereign nation, meaning all the territories are lumped into the parent nation
     Example: Puerto Rico is not searchable and is included with the United States EEZ
