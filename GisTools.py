@@ -8,7 +8,7 @@ from shapely.geometry import Point, shape
 import numpy as np
 import os
 from rasterio.features import shapes
-
+from shapely.geometry.polygon import orient
 
 class GisTools:
 
@@ -99,7 +99,7 @@ class GisTools:
                            band=1, target_crs=None):
         """Convert raster cells in a value range to polygons.
 
-        The result uses the raster CRS. Pass target_crs to reproject it.
+        The result uses the raster CRS. Pass target_crs if you want it different.
         """
         data, metadata = cls.read_raster(raster, band)
         masked_data = cls.mask_raster_by_range(
@@ -127,6 +127,7 @@ class GisTools:
         if target_crs is not None:
             gdf = gdf.to_crs(target_crs)
         return gdf
+
 
     @staticmethod
     def read_raster(file_path, band=1, clip_gdf=None):
@@ -172,6 +173,36 @@ class GisTools:
             }
 
         return data, metadata
+
+    @staticmethod
+    def geodesic_area(geom, geodesic):
+        """accurate area calculation for global polygons"""
+        if geom is None or geom.is_empty:
+            return 0.0
+        parts = getattr(geom, "geoms", [geom])
+        return sum(abs(geodesic.geometry_area_perimeter(orient(p))[0])
+                   for p in parts if p.geom_type == "Polygon")
+
+    @staticmethod
+    def raster_stats_from_masked_array(data):
+        """data is a type: <class 'numpy.ma.MaskedArray'>
+        Uses raster stats to return a dictionary of raster stats
+        """
+
+        # stats from the masked array (ocean cells inside the EEZ only)
+        n = int(data.count())
+        if n > 0:
+            stats = {
+                "min": float(data.min()),
+                "max": float(data.max()),
+                "count": n,
+                "mean": float(data.mean()),
+            }
+        else:
+            stats = {"min": None, "max": None, "count": 0, "mean": None}
+
+        return stats
+
 
     @staticmethod
     def extract_raster_value_at_point(raster_path, latitude, longitude, band=1, point_crs='EPSG:4326'):

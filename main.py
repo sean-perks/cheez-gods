@@ -63,6 +63,7 @@ def welcome():
 
 
 def weighted_mean(count_list, mean_list, round_place=None):
+    """given a list of means and their n, return the weighted mean of all means."""
     # takes a list of counts and a list of means and returns the weighted mean of means
     if len(mean_list) == 1:
         wm = mean_list[0]
@@ -83,7 +84,7 @@ def weighted_mean(count_list, mean_list, round_place=None):
 
 
 def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
-    # 'explodes' multipart pogons into new rows. Not necessarily needed
+    # 'explodes' multipart polygons into new rows. Not necessarily needed
     gdf = eez_gdf.explode(index_parts=False)
     # use the geodesic from the actual crs for better area accuracy
 
@@ -109,15 +110,9 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
             data, transform = rasterio.mask.mask(
                 src, [eez_geom], crop=True, indexes=1, filled=False
             )
-            data = np.ma.masked_where(data >= 0, data)
 
-            # cell based raster stats. does not make mean accurate for
-            # N and S latitudes. buuut idk if it maters
-            data, transform = rasterio.mask.mask(
-                src, [eez_geom], crop=True, indexes=1, filled=False
-            )
             # filter out depths more than 0 (above sea level)
-            # data = np.ma.masked_where(data >= 0, data)
+            data = np.ma.masked_where(data >= 0, data)
 
             # stats from the masked array (ocean cells inside the EEZ only)
             n = int(data.count())
@@ -152,7 +147,7 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
             # get the geodesic area of the eez and convert from m2 to km2
             eez_area = geodesic_area(eez_geom, geodesic) * 0.000001
 
-            # @fixme the mean is by raster cell not area so mean is inaccurate
+            # @fixme the mean is by raster cell not area so mean is slightly inaccurate
             # update row in the rows dictionary using the eez_id
             if eez_column == 'TERRITORY1':
                 rows[eez_id]['TERRITORY1'] = eez_id
@@ -204,13 +199,13 @@ if __name__ == "__main__":
     # https://www.gebco.net/data-products/gridded-bathymetry-data
     gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
     # user selected country of interest
-    #country_list = ["New Zealand", "Tonga", "Ireland", "Alaska"]
+    country_list = ["New Zealand", "Tonga", "Ireland", "Alaska"]
     # choose "TERRITORY1" or "SOVEREIGN1"
     eez_column = "SOVEREIGN1"
 
     # filters gdf on seleced countries
-    #gdf = gdf[gdf[eez_column].isin(country_list)]
-    # GisTools.plot_gdf([gdf])
+    gdf = gdf[gdf[eez_column].isin(country_list)]
+    GisTools.plot_gdf([gdf])
 
     df = create_cheez_gods(gdf, gebco_filepath, eez_column, DEPTH)
     df.to_csv(r"data/output/EEZ Hadal Depths_by_sovereign1.csv", index=False)
