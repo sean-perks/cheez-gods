@@ -27,6 +27,7 @@ def spell(word, ref_df, ref_df_column, count=3, allow_not_found=False):
 def return_spell_checked_word_list(ref_df, ref_df_column):
     """dask powered spell checking device for a custom list"""
     c_list = ref_df[ref_df_column].unique()
+    ref_df = pd.DataFrame({ref_df_column: c_list})
     df = dd.from_pandas(ref_df, npartitions=4)
 
     c = "beep boop"
@@ -38,7 +39,7 @@ def return_spell_checked_word_list(ref_df, ref_df_column):
             return word_list
         if word not in c_list:
             d = spell(word, df, ref_df_column, count=3)
-            choices = list(d.values()) + ["None of these"] + ["Done"]
+            choices = list(d.values()) + ["None of these", "Done"]
             c = select_item_by_number(prompt="\nChoose the correct spelling: ", error="no.", choices=choices)
             if c != "None of these" and c != "Done":
                 word = c

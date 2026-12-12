@@ -8,6 +8,7 @@ from shapely.ops import unary_union
 import geopandas as gpd
 import pandas as pd
 from shapely.geometry.polygon import orient
+import SpellCheck
 from GisTools import *
 import pprint
 import os
@@ -179,7 +180,7 @@ def cheez_gods_dict_to_df(rows):
     return df
 
 
-def choose_countries_and_eez_col():
+def choose_countries_and_eez_col(eez_df):
     """get countries of interest and eez column from user"""
     print("""
     
@@ -193,9 +194,10 @@ def choose_countries_and_eez_col():
      
     """)
     # choose "TERRITORY1" or "SOVEREIGN1"
-    eez_column = select_item_by_number(prompt="Select: ", error="Nope", choices=["TERRITORY1", "SOVEREIGN1"])
+    eez_column = select_item_by_number(prompt="Select 1 or 2: ", error="Nope", choices=["TERRITORY1", "SOVEREIGN1"])
     # user selected country of interest
-    country_list = ["New Zealand", "Tonga", "Ireland", "United States"]
+    print(f"Great! Now type each {eez_column} you want to be included in the analysis")
+    country_list = SpellCheck.return_spell_checked_word_list(eez_df, eez_column)
 
 
     return country_list, eez_column
@@ -213,6 +215,7 @@ def get_threshold_depth():
 if __name__ == "__main__":
     welcome()
 
+    print("Loading data...")
     ### READ DATA ###
     # World EEZ v12 (2023-10-25, 122 MB) from https://marineregions.org/downloads.php
     eez_filepath = r"data/World_EEZ/eez_v12.shp"
@@ -229,24 +232,24 @@ if __name__ == "__main__":
         print("Then run raster_prep.py to merge files. then put it in the 'gebco_sub_ice_topo_geotif' folder")
         exit(0)
     eez_gdf = gpd.read_file(eez_filepath)
-    gdf = eez_gdf_to_200nm_gdf(eez_gdf)
+    eez_gdf = eez_gdf_to_200nm_gdf(eez_gdf)
     # https://wpds.prb.org/2026
     wpds_census = r"data/wpds_census_2026/prb-wpds-2026-flat-en.csv"
     cdf = census.prepare_census(wpds_census)
 
 
     ### GET USER DATA ###
-    country_list, eez_column = choose_countries_and_eez_col()
+    country_list, eez_column = choose_countries_and_eez_col(eez_gdf)
     # area under threshold
     depth = get_threshold_depth()
 
     print("Calculating...")
     # filters gdf on seleced countries
-    gdf = gdf[gdf[eez_column].isin(country_list)]
+    eez_gdf = eez_gdf[eez_gdf[eez_column].isin(country_list)]
     #GisTools.plot_gdf([gdf])
 
     # get ocean depth stats for chosen eez's and thresh
-    df = create_cheez_gods(gdf, gebco_filepath, eez_column, depth)
+    df = create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth)
 
     # add deep sea per capita
     print("\nAdding census data...\n")
