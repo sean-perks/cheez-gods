@@ -26,17 +26,26 @@ def spell(word, ref_df, ref_df_column, count=3, allow_not_found=False):
 
 def return_spell_checked_word_list(ref_df, ref_df_column):
     """dask powered spell checking device for a custom list"""
-    c_list = ref_df[ref_df_column].unique()
+    c_list = list(ref_df[ref_df_column].unique())
+
     ref_df = pd.DataFrame({ref_df_column: c_list})
     df = dd.from_pandas(ref_df, npartitions=4)
 
     c = "beep boop"
     word_list = []
+    print(f"For ALL {ref_df_column}'s enter 'ALL', or..")
     while c != "Done" or c.lower() != 'x':
         word = input("Enter a country name one at a time or type 'x' to stop: ")
         print()
         if word.lower() == 'x':
             return word_list
+        if word.lower == "all":
+            print("\nARE YOU SURE YOU WANT ALL? (This may take 30 - 60 minutes)??")
+            yn = y_n("Confirm (y/n): ")
+            if yn:
+                return c_list
+            else:
+                pass
         if word not in c_list:
             d = spell(word, df, ref_df_column, count=3)
             choices = list(d.values()) + ["None of these", "Done"]

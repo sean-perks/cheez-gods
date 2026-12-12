@@ -124,7 +124,7 @@ def select_item_by_number(
         error="Answer must be a number in the range below.",
         choices=["yes", "no"],
         number=False):
-    """if number is true it returns the INDEX :)"""
+    """if number is true it returns the KEY :)"""
     c = 1
     val = -1
     for i in choices:

@@ -13,6 +13,8 @@ from GisTools import *
 import pprint
 import os
 import census
+import datetime
+import sys
 
 
 # prep eez poly by filtering to only the 200nm polygons (the eez) and keep relevant columns
@@ -104,7 +106,7 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
             # max depth is the lowest number
             rows.setdefault(eez_id,
                             {"min_depth": -99999, "max_depth": 99999, "count": [], "mean": [],
-                             "area_under_threshold": 0, f"eez_area": 0})
+                             "area_under_threshold": 0, f"eez_area": 0, "list_geoms": []})
 
             print(f"{c} of {total}   ...   Current {eez_column}: {eez_id}")
 
@@ -126,6 +128,7 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
             # convert deep zones to polygons and intersect with the ee_z area
             deep_poly = unary_union(polys).intersection(eez_geom) if polys else None
 
+
             # get the geodesic area of the deep polygon
             area_under_threshold = GisTools.geodesic_area(deep_poly, geodesic) if \
                 deep_poly is not None and not deep_poly.is_empty else 0.0
@@ -138,6 +141,8 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
 
             # @fixme the mean is by raster cell not area so mean is slightly inaccurate
             # update row in the rows dictionary using the eez_id
+            if deep_poly is not None and not deep_poly.is_empty:
+                rows[eez_id]['list_geoms'].append(deep_poly)
             if eez_column == 'TERRITORY1':
                 rows[eez_id]['TERRITORY1'] = eez_id
             rows[eez_id]["SOVEREIGN1"] = row["SOVEREIGN1"]
@@ -155,29 +160,35 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
             c += 1
 
         # clean and create df from rows dict
-        df = cheez_gods_dict_to_df(rows)
+        df = cheez_gods_dict_to_df(rows, eez_gdf.crs)
         return df
 
 
-def cheez_gods_dict_to_df(rows):
+def cheez_gods_dict_to_df(rows, crs):
     """very specific to the data in the dictionary created in create_cheez_gods"""
     # Clean up and create the dataframe from the rows dictionary
-    df = pd.DataFrame(rows.values())
-    df["pct_deep"] = round(100 * df["area_under_threshold"] / df["eez_area"], 2)
-    df['average_depth'] = [weighted_mean(c, m, 2) for c, m in zip(df['count'], df['mean'])]
+    gdf = gpd.GeoDataFrame(
+        rows.values(),
+        geometry=[unary_union(r["list_geoms"]) for r in rows.values()],
+        crs=crs,
+    )
+
+    gdf["geometry"] = [unary_union(mps) for mps in gdf["list_geoms"]]
+    gdf["pct_deep"] = round(100 * gdf["area_under_threshold"] / gdf["eez_area"], 2)
+    gdf['average_depth'] = [weighted_mean(c, m, 2) for c, m in zip(gdf['count'], gdf['mean'])]
     if eez_column == 'TERRITORY1':
-        df = df[['TERRITORY1', 'SOVEREIGN1', 'max_depth', 'average_depth', 'area_under_threshold',
+        gdf = gdf[['TERRITORY1', 'SOVEREIGN1', 'max_depth', 'average_depth', 'area_under_threshold',
                  'eez_area', 'EEZ_KM2_Validation',
-                 'pct_deep']]
+                 'pct_deep', 'geometry']]
     else:
-        df = df[['SOVEREIGN1', 'max_depth', 'average_depth', 'area_under_threshold',
+        gdf = gdf[['SOVEREIGN1', 'max_depth', 'average_depth', 'area_under_threshold',
                  'eez_area', 'EEZ_KM2_Validation',
-                 'pct_deep']]
+                 'pct_deep', 'geometry']]
     # rare chance that a sliver of an eez was the only valid eez polygon
     # df['min_depth'] = [None if d == -99999 else d for d in df['min_depth']]
-    df['max_depth'] = [None if d == 99999 else d for d in df['max_depth']]
+    gdf['max_depth'] = [None if d == 99999 else d for d in gdf['max_depth']]
 
-    return df
+    return gdf
 
 
 def choose_countries_and_eez_col(eez_df):
@@ -211,6 +222,32 @@ def get_threshold_depth():
     num = input_int("Enter depth threshold: ", "Nope. Must be greater than 0.", ge=0)
     return num
 
+def export_menu():
+    print("""
+    Would you like to export data?      
+    """)
+    choices = {"CSV of chosen country's statistics (avg/max depth, area under depth threshold, deep sea per capita)":
+    "csv", "Shapefiles for each countries area under threshold": "shp", "Both": "both", "None": "none"}
+
+    choice = select_item_by_number("Select option 1-4: ", "Nope. select number 1 - 4",
+                                   choices=list(choices.keys()))
+    return choices[choice]
+
+def get_output_locations(type, depth):
+    if type:
+        now = datetime.datetime.now()
+        now = now.strftime("%Y%m%d%S")
+        csv_filename = f"cheez-gods-CSV-{now}.csv"
+        shp_filename = f"area-under-{depth}-{now}.shp"
+        print("\nSelect output FOLDER (you may need to reduce windows to see the file explorer): ")
+        fold = ask_open_file_or_folder(file=False)
+        csv_path = os.path.join(fold, csv_filename)
+        shp_path = os.path.join(fold, shp_filename)
+
+        return csv_path, shp_path
+    else:
+        return None, None
+
 
 if __name__ == "__main__":
     welcome()
@@ -222,7 +259,7 @@ if __name__ == "__main__":
     if not os.path.exists(eez_filepath):
         print("EEZ Data not found. Download the shapefile from https://marineregions.org/downloads.php")
         print("Then put it in the 'World_EEZ' folder")
-        exit(0)
+        sys.exit("No countries selected.")
     # merged geotifs (merged using raster_prep.py) from GEBCO_2026 Grid (sub-ice topo/bathy) Data GeoTif zip:
     # https://www.gebco.net/data-products/gridded-bathymetry-data
     gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
@@ -230,7 +267,7 @@ if __name__ == "__main__":
         print("Global ocean depth data not found.")
         print("Download the raster from https://www.gebco.net/data-products/gridded-bathymetry-data#global")
         print("Then run raster_prep.py to merge files. then put it in the 'gebco_sub_ice_topo_geotif' folder")
-        exit(0)
+        sys.exit("No countries selected.")
     eez_gdf = gpd.read_file(eez_filepath)
     eez_gdf = eez_gdf_to_200nm_gdf(eez_gdf)
     # https://wpds.prb.org/2026
@@ -240,8 +277,13 @@ if __name__ == "__main__":
 
     ### GET USER DATA ###
     country_list, eez_column = choose_countries_and_eez_col(eez_gdf)
+    if len(country_list) < 1:
+        sys.exit("No countries selected.")
     # area under threshold
     depth = get_threshold_depth()
+
+    export = export_menu()
+    csv_path, shp_path = get_output_locations(export, depth)
 
     print("Calculating...")
     # filters gdf on seleced countries
@@ -249,10 +291,19 @@ if __name__ == "__main__":
     #GisTools.plot_gdf([gdf])
 
     # get ocean depth stats for chosen eez's and thresh
-    df = create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth)
+    gdf = create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth)
 
     # add deep sea per capita
     print("\nAdding census data...\n")
-    df = census.calculate_eez_dspc(df, cdf, eez_column, depth)
-    df.to_csv(r"data/output/test_1.csv", index=False)
+    gdf = census.calculate_eez_dspc(gdf, cdf, eez_column, depth)
+
+    if csv_path:
+        print(f"Exporting csv to {csv_path}")
+        df = gdf.drop('geometry', axis=1)
+        gdf.to_csv(csv_path, index=False)
+    if shp_path:
+        # @fixme shorten attr names so they don't get truncated
+        print(f"Exporting shapefile to {shp_path}")
+        GisTools.write_shapefile_from_gdf(gdf, shp_path)
+
 
