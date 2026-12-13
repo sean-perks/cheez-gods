@@ -207,7 +207,7 @@ def choose_countries_and_eez_col(eez_df):
     # choose "TERRITORY1" or "SOVEREIGN1"
     eez_column = select_item_by_number(prompt="Select 1 or 2: ", error="Nope", choices=["TERRITORY1", "SOVEREIGN1"])
     # user selected country of interest
-    print(f"Great! Now type each {eez_column} you want to be included in the analysis")
+    print(f"\nGreat! Now type each {eez_column} you want to be included in the analysis")
     country_list = SpellCheck.return_spell_checked_word_list(eez_df, eez_column)
 
 
@@ -263,7 +263,7 @@ if __name__ == "__main__":
     # merged geotifs (merged using raster_prep.py) from GEBCO_2026 Grid (sub-ice topo/bathy) Data GeoTif zip:
     # https://www.gebco.net/data-products/gridded-bathymetry-data
     gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
-    if not os.path.exists(eez_filepath):
+    if not os.path.exists(gebco_filepath):
         print("Global ocean depth data not found.")
         print("Download the raster from https://www.gebco.net/data-products/gridded-bathymetry-data#global")
         print("Then run raster_prep.py to merge files. then put it in the 'gebco_sub_ice_topo_geotif' folder")
@@ -300,7 +300,7 @@ if __name__ == "__main__":
     if csv_path:
         print(f"Exporting csv to {csv_path}")
         df = gdf.drop('geometry', axis=1)
-        gdf.to_csv(csv_path, index=False)
+        df.to_csv(csv_path, index=False)
     if shp_path:
         # @fixme shorten attr names so they don't get truncated
         print(f"Exporting shapefile to {shp_path}")

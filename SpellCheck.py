@@ -33,13 +33,13 @@ def return_spell_checked_word_list(ref_df, ref_df_column):
 
     c = "beep boop"
     word_list = []
-    print(f"For ALL {ref_df_column}'s enter 'ALL', or..")
+    print(f"\nFor ALL {ref_df_column}'s enter 'ALL', or..")
     while c != "Done" or c.lower() != 'x':
         word = input("Enter a country name one at a time or type 'x' to stop: ")
         print()
         if word.lower() == 'x':
             return word_list
-        if word.lower == "all":
+        if word.lower() == "all":
             print("\nARE YOU SURE YOU WANT ALL? (This may take 30 - 60 minutes)??")
             yn = y_n("Confirm (y/n): ")
             if yn:
