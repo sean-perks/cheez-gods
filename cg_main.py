@@ -307,11 +307,11 @@ def run_get_own_data():
 
 
 if __name__ == "__main__":
-    welcome()
 
     choices = ["Get your own data", "Plot global hadal data", "Exit"]
     choice = None
     while choice != "Exit":
+        welcome()
         choice = select_item_by_number("\n\nSelect action: ", "Nope.", choices=choices)
         if choice == "Get your own data":
             gdf = run_get_own_data()
