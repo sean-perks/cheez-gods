@@ -1,8 +1,9 @@
-
 The purpose of this program is to explore ocean depth statistics for different countries Exclusive Economic Zones (EEZ's)
 Use cg_main for a menu driven program with options to export a csv or shapefiles.
 
-MUST DOWNLOAD OWN GEBCO and EEZ DATA
+MUST DOWNLOAD OWN GEBCO and EEZ DATA if you want to explore different country combinations. 
+Or
+There is also an option to view results for every EEZ by territory under 6000m. cg_main can still be ran and plots can be made from data/output/ALL_EEZS_BY_TERRITORY.csv.
 
 
 GLOBAL OCEAN DEPTH
