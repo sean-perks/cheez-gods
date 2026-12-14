@@ -202,6 +202,31 @@ def plot_menu(df, eez_column, depth, deeper_col):
                 lolipop_chart(df, eez_column, deeper_col, depth)
 
 
+def wheels(df, eez_column, depth, n=10, ncols=5, cheesify=None):
+    top = df[df["pct_deep"] > 0].nlargest(n, "pct_deep").reset_index(drop=True)
+    bite = 90 * top["pct_deep"] / top["pct_deep"].max()
+
+    cmap = ColorTools.get_cheese_theme(cheesify) if cheesify else plt.get_cmap("viridis")
+    bg = "#2b1d0e" if cheesify else "#0b1f33"
+
+    nrows = int(np.ceil(len(top) / ncols))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(2.4 * ncols, 2.7 * nrows),
+                             facecolor=bg, squeeze=False)
+
+    for i, ax in enumerate(axes.flat):
+        ax.axis("off")
+        if i >= len(top):
+            continue
+        b = bite[i]
+        ax.pie([b, 360 - b], colors=[bg, cmap(b / 90)], startangle=-b / 2,
+               wedgeprops=dict(edgecolor="white", linewidth=1.5))
+        ax.set_title(f"{top.loc[i, eez_column]}\n{top.loc[i, 'pct_deep']:.2f}%",
+                     color="white", fontsize=9)
+
+    ter_label = "Territories" if eez_column == "TERRITORY1" else "Sovereign nations"
+    fig.suptitle(f"{ter_label} with the most percent depth under {depth}m", color="white")
+    plt.show()
+
 
 
 if __name__ == "__main__":
