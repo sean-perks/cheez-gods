@@ -40,7 +40,7 @@ def return_spell_checked_word_list(ref_df, ref_df_column):
         if word.lower() == 'x':
             return word_list
         if word.lower() == "all":
-            print("\nARE YOU SURE YOU WANT ALL? (This may take 30 - 60 minutes)??")
+            print("\nARE YOU SURE YOU WANT ALL? (This may take up to 20 minutes)?")
             yn = y_n("Confirm (y/n): ")
             if yn:
                 return c_list

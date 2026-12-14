@@ -15,6 +15,7 @@ import os
 import census
 import datetime
 import sys
+from plot_tools import *
 
 
 # prep eez poly by filtering to only the 200nm polygons (the eez) and keep relevant columns
@@ -160,11 +161,11 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
             c += 1
 
         # clean and create df from rows dict
-        df = cheez_gods_dict_to_df(rows, eez_gdf.crs)
+        df = cheez_gods_dict_to_df(rows, eez_column, eez_gdf.crs)
         return df
 
 
-def cheez_gods_dict_to_df(rows, crs):
+def cheez_gods_dict_to_df(rows, eez_column, crs):
     """very specific to the data in the dictionary created in create_cheez_gods"""
     # Clean up and create the dataframe from the rows dictionary
     gdf = gpd.GeoDataFrame(
@@ -227,7 +228,7 @@ def export_menu():
     Would you like to export data?      
     """)
     choices = {"CSV of chosen country's statistics (avg/max depth, area under depth threshold, deep sea per capita)":
-    "csv", "Shapefiles for each countries area under threshold": "shp", "Both": "both", "None": "none"}
+    "csv", "Shapefiles for each countries area under threshold": "shp", "Both": "both", "None": None}
 
     choice = select_item_by_number("Select option 1-4: ", "Nope. select number 1 - 4",
                                    choices=list(choices.keys()))
@@ -248,10 +249,7 @@ def get_output_locations(type, depth):
     else:
         return None, None
 
-
-if __name__ == "__main__":
-    welcome()
-
+def run_get_own_data():
     print("Loading data...")
     ### READ DATA ###
     # World EEZ v12 (2023-10-25, 122 MB) from https://marineregions.org/downloads.php
@@ -274,7 +272,6 @@ if __name__ == "__main__":
     wpds_census = r"data/wpds_census_2026/prb-wpds-2026-flat-en.csv"
     cdf = census.prepare_census(wpds_census)
 
-
     ### GET USER DATA ###
     country_list, eez_column = choose_countries_and_eez_col(eez_gdf)
     if len(country_list) < 1:
@@ -288,7 +285,7 @@ if __name__ == "__main__":
     print("Calculating...")
     # filters gdf on seleced countries
     eez_gdf = eez_gdf[eez_gdf[eez_column].isin(country_list)]
-    #GisTools.plot_gdf([gdf])
+    # GisTools.plot_gdf([gdf])
 
     # get ocean depth stats for chosen eez's and thresh
     gdf = create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth)
@@ -306,4 +303,25 @@ if __name__ == "__main__":
         print(f"Exporting shapefile to {shp_path}")
         GisTools.write_shapefile_from_gdf(gdf, shp_path)
 
+    return gdf
 
+
+if __name__ == "__main__":
+    welcome()
+
+    choices = ["Get your own data", "Plot global hadal data", "Exit"]
+    choice = None
+    while choice != "Exit":
+        choice = select_item_by_number("\n\nSelect action: ", "Nope.", choices=choices)
+        if choice == "Get your own data":
+            gdf = run_get_own_data()
+
+        elif choice == "Plot global hadal data":
+            df = pd.read_csv(r"data/output/ALL_EEZS_BY_TERRITORY.csv")
+            eez_column = 'TERRITORY1'
+            depth = 6000
+            deeper_col = f"deeper_than_6000_per_capita"
+            plot_menu(df, eez_column, depth, deeper_col)
+
+        else:
+            print("Goodbye!")

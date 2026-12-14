@@ -35,7 +35,7 @@ Thumbs.db
 
 # Ignore large GIS source data and generated spatial outputs and personal/irrelevant notes and such
 data/testing/
-data/output
+
 
 scrap_notes/
 
@@ -51,4 +51,6 @@ scrap_notes/
 *.shp
 *.shx
 
+idbzip.zip
 idbzip/
+
