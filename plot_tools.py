@@ -157,7 +157,7 @@ def sidebar_rollup(df, depth):
     plt.tight_layout()
     plt.show()
 
-# @fixme this needs to be a dict of choices so it is easier to differentiate between the plots that must be grouped by territory1 vs not
+
 def plot_menu(df, eez_column, depth, deeper_col):
     if eez_column == 'TERRITORY1':
         figure = None
@@ -181,6 +181,7 @@ def plot_menu(df, eez_column, depth, deeper_col):
                 5. EXIT/STOP
             
             """)
+            # @fixme this needs to be a dict of choices so it is easier to differentiate between the plots that must be grouped by territory1 vs not
             choice_list = ["Stacked Sidebar", "Bubble Chart", "Treemap", "Lollipop Chart", "Exit"]
             chart = input_int("\nSelect number (1 - 5): ", "no.", ge=1, le=5)
             figure = choice_list[chart-1]
