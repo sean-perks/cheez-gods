@@ -157,7 +157,7 @@ def sidebar_rollup(df, depth):
     plt.tight_layout()
     plt.show()
 
-
+# @fixme this needs to be a dict of choices so it is easier to differentiate between the plots that must be grouped by territory1 vs not
 def plot_menu(df, eez_column, depth, deeper_col):
     if eez_column == 'TERRITORY1':
         figure = None
