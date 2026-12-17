@@ -2,7 +2,6 @@ from pyproj import Geod
 import rasterio.mask
 import numpy as np
 from rasterio.features import shapes
-from rasterstats import zonal_stats
 from shapely.geometry import shape
 from shapely.ops import unary_union
 import geopandas as gpd
