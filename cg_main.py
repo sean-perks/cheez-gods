@@ -44,7 +44,7 @@ def welcome():
                                 Welcome to CHEEZ GODS
                     Country Hadal EEZ and Global Ocean Depth Statistics
                                           *
-        
+
         This program returns ocean depth statistics for a chosen depth threshold within
                          chosen Exclusive Economic Zones (EEZ's) 
         """)
@@ -71,7 +71,7 @@ def weighted_mean(count_list, mean_list, round_place=None):
         for count, mean in zip(count_list, mean_list):
             num += count * mean
             den += count
-        wm = num/den
+        wm = num / den
     if round_place and isinstance(round_place, int):
         if wm is not None:
             wm = round(wm, round_place)
@@ -95,6 +95,8 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
 
     geodesic = gdf.crs.get_geod()
     with rasterio.open(gebco_filepath) as src:
+        if src.crs is None or not src.crs.is_geographic:
+            raise ValueError("Area weighting requires a geographic CRS.")
         # for each country in the filtered gdf
         c = 1
         total = len(gdf)
@@ -106,8 +108,9 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
             # initiate a dictionary min depth is really the highest nunber
             # max depth is the lowest number
             rows.setdefault(eez_id,
-                            {"min_depth": -99999, "max_depth": 99999, "count": [], "mean": [],
-                             "area_under_threshold": 0, f"eez_area": 0, "list_geoms": []})
+                            {"min_depth": -99999, "max_depth": 99999, "weighted_sum": 0.0, "valid_area": 0.0,
+                             "area_under_threshold": 0, "eez_area": 0, "list_geoms": []}
+                            )
 
             print(f"{c} of {total}   ...   Current {eez_column}: {eez_id}")
 
@@ -119,7 +122,16 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
             # filter out depths more than 0 (above sea level)
             data = np.ma.masked_where(data >= 0, data)
 
-            stats = GisTools.raster_stats_from_masked_array(data)
+            stats = GisTools.raster_stats_from_masked_array(data, transform)
+
+            # --- TEMP: weight accuracy check (remove after testing) ---
+            chk = GisTools.raster_stats_from_masked_array(data, transform)
+            chk_km2 = chk["area"] / 1e6
+            geo_km2 = GisTools.geodesic_area(eez_geom, geodesic) / 1e6
+            print(f"   CHECK {eez_id}: cells={chk_km2:,.0f} km2  geodesic={geo_km2:,.0f} km2  "
+                  f"diff={100 * (chk_km2 / geo_km2 - 1):+.3f}%")
+            # --- end TEMP ---
+
 
             # true/false mask where values below the threshold are true and everything else is false
             deep = (data < -depth) & ~np.ma.getmaskarray(data)
@@ -128,7 +140,6 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
 
             # convert deep zones to polygons and intersect with the ee_z area
             deep_poly = unary_union(polys).intersection(eez_geom) if polys else None
-
 
             # get the geodesic area of the deep polygon
             area_under_threshold = GisTools.geodesic_area(deep_poly, geodesic) if \
@@ -152,11 +163,12 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
                 rows[eez_id]["min_depth"] = max(rows[eez_id]["min_depth"], stats['max'])
             if stats['min'] is not None:
                 rows[eez_id]["max_depth"] = min(rows[eez_id]["max_depth"], stats['min'])
-            if stats['mean'] is not None:
-                rows[eez_id]["count"].append(stats['count'])
-                rows[eez_id]["mean"].append(stats['mean'])
             rows[eez_id]["area_under_threshold"] += area_under_threshold
             rows[eez_id]["eez_area"] += eez_area
+
+            if stats["count"] > 0:
+                rows[eez_id]["weighted_sum"] += stats["weighted_sum"]
+                rows[eez_id]["valid_area"] += stats["area"]
 
             c += 1
 
@@ -175,16 +187,21 @@ def cheez_gods_dict_to_df(rows, eez_column, crs):
     )
 
     gdf["geometry"] = [unary_union(mps) for mps in gdf["list_geoms"]]
+
     gdf["pct_deep"] = round(100 * gdf["area_under_threshold"] / gdf["eez_area"], 2)
-    gdf['average_depth'] = [weighted_mean(c, m, 2) for c, m in zip(gdf['count'], gdf['mean'])]
+
+    gdf["average_depth"] = [
+        round(ws / va, 2) if va > 0 else None
+        for ws, va in zip(gdf["weighted_sum"], gdf["valid_area"])
+    ]
     if eez_column == 'TERRITORY1':
         gdf = gdf[['TERRITORY1', 'SOVEREIGN1', 'max_depth', 'average_depth', 'area_under_threshold',
-                 'eez_area', 'EEZ_KM2_Validation',
-                 'pct_deep', 'geometry']]
+                   'eez_area', 'EEZ_KM2_Validation',
+                   'pct_deep', 'geometry']]
     else:
         gdf = gdf[['SOVEREIGN1', 'max_depth', 'average_depth', 'area_under_threshold',
-                 'eez_area', 'EEZ_KM2_Validation',
-                 'pct_deep', 'geometry']]
+                   'eez_area', 'EEZ_KM2_Validation',
+                   'pct_deep', 'geometry']]
     # rare chance that a sliver of an eez was the only valid eez polygon
     # df['min_depth'] = [None if d == -99999 else d for d in df['min_depth']]
     gdf['max_depth'] = [None if d == 99999 else d for d in gdf['max_depth']]
@@ -195,22 +212,21 @@ def cheez_gods_dict_to_df(rows, eez_column, crs):
 def choose_countries_and_eez_col(eez_df):
     """get countries of interest and eez column from user"""
     print("""
-    
+
     A choice must be made to filter countries by Territory or by Sovereign Nation. 
-    
+
     'TERRITORY1' filters the EEZ by territory, meaning each territory of a nation is treated independently
     Example: Puerto Rico is now searchable and is separate from the United States
-    
+
     'SOVEREIGN1' filters the EEZ by sovereign nation, meaning all the territories are lumped into the parent nation
     Example: Puerto Rico is not searchable and is included with the United States EEZ
-     
+
     """)
     # choose "TERRITORY1" or "SOVEREIGN1"
     eez_column = select_item_by_number(prompt="Select 1 or 2: ", error="Nope", choices=["TERRITORY1", "SOVEREIGN1"])
     # user selected country of interest
     print(f"\nGreat! Now type each {eez_column} you want to be included in the analysis")
     country_list = SpellCheck.return_spell_checked_word_list(eez_df, eez_column)
-
 
     return country_list, eez_column
 
@@ -223,16 +239,18 @@ def get_threshold_depth():
     num = input_int("Enter depth threshold: ", "Nope. Must be greater than 0.", ge=0)
     return num
 
+
 def export_menu():
     print("""
     Would you like to export data?      
     """)
     choices = {"CSV of chosen country's statistics (avg/max depth, area under depth threshold, deep sea per capita)":
-    "csv", "Shapefiles for each countries area under threshold": "shp", "Both": "both", "None": None}
+                   "csv", "Shapefiles for each countries area under threshold": "shp", "Both": "both", "None": None}
 
     choice = select_item_by_number("Select option 1-4: ", "Nope. select number 1 - 4",
                                    choices=list(choices.keys()))
     return choices[choice]
+
 
 def get_output_locations(type, depth):
     if type:
@@ -243,11 +261,15 @@ def get_output_locations(type, depth):
         print("\nSelect output FOLDER (you may need to reduce windows to see the file explorer): ")
         fold = ask_open_file_or_folder(file=False)
         csv_path = os.path.join(fold, csv_filename)
-        shp_path = os.path.join(fold, shp_filename)
+        if type in ["shp", "both"]:
+            shp_path = os.path.join(fold, shp_filename)
+        else:
+            shp_path = None
 
         return csv_path, shp_path
     else:
         return None, None
+
 
 def run_get_own_data():
     print("Loading data...")

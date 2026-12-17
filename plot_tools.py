@@ -5,7 +5,7 @@ from matplotlib.patches import Rectangle, Circle
 import numpy as np
 from ColorTools import *
 from input_validation import *
-
+from matplotlib.colors import to_rgb, LogNorm
 
 """
 plot tools is under development but will be implemented in cg_main to visualize results when done

@@ -51,6 +51,9 @@ scrap_notes/
 *.shp
 *.shx
 
+# local census test data
 idbzip.zip
 idbzip/
 
+#lock files
+*.~lock*

@@ -183,25 +183,92 @@ class GisTools:
         return sum(abs(geodesic.geometry_area_perimeter(orient(p))[0])
                    for p in parts if p.geom_type == "Polygon")
 
+
     @staticmethod
-    def raster_stats_from_masked_array(data):
-        """data is a type: <class 'numpy.ma.MaskedArray'>
-        Uses raster stats to return a dictionary of raster stats
+    def row_cell_areas(transform, nrows, radius=6371007.2):
+        """
+        Calculate the spherical surface area (m2) of ONE cell in EACH row of a
+        north-up geographic (lat/long) raster.
         """
 
-        # stats from the masked array (ocean cells inside the EEZ only)
-        n = int(data.count())
-        if n > 0:
-            stats = {
-                "min": float(data.min()),
-                "max": float(data.max()),
-                "count": n,
-                "mean": float(data.mean()),
-            }
-        else:
-            stats = {"min": None, "max": None, "count": 0, "mean": None}
+        dlon = np.radians(abs(transform.a))
 
-        return stats
+        top = np.radians(
+            transform.f + np.arange(nrows) * transform.e
+        )
+        bottom = np.radians(
+            transform.f + (np.arange(nrows) + 1) * transform.e
+        )
+
+        # return array, shape (nrows,), units m2 per cell.
+        return radius ** 2 * dlon * np.abs(
+            np.sin(top) - np.sin(bottom)
+        )
+
+    @staticmethod
+    def raster_stats_from_masked_array(data, transform):
+        """
+        Calculate area-weighted raster statistics.
+
+        Parameters:
+            data: 2D masked array
+            transform: Affine transform from rasterio
+
+        Returns:
+            min, max, count, area, weighted_sum, mean
+        """
+
+        data = np.ma.asarray(data)
+        values = np.asarray(data.data, dtype=np.float64)
+
+        # Exclude masked, NaN, and infinite values
+        valid = (
+                ~np.ma.getmaskarray(data)
+                & np.isfinite(values)
+        )
+
+        n = int(valid.sum())
+
+        if n == 0:
+            return {
+                "min": None,
+                "max": None,
+                "count": 0,
+                "area": 0.0,
+                "weighted_sum": 0.0,
+                "mean": None
+            }
+
+        # Validate north-up raster
+        if not np.isclose(transform.b, 0) or not np.isclose(transform.d, 0):
+            raise ValueError("Rotated rasters are not supported.")
+
+        # Calculate area for each raster row
+        row_areas = GisTools.row_cell_areas(
+            transform, data.shape[0]
+        )
+
+        # Broadcast row areas across columns
+        areas = np.broadcast_to(
+            row_areas[:, np.newaxis], data.shape
+        )
+
+        # Extract valid cells and their corresponding areas
+        depths = values[valid]
+        valid_areas = areas[valid]
+
+        # Calculate area-weighted statistics
+        total_area = float(valid_areas.sum())
+        weighted_sum = float(np.sum(depths * valid_areas))
+
+        return {
+            "min": float(depths.min()),
+            "max": float(depths.max()),
+            "count": n,
+            "area": total_area,
+            "weighted_sum": weighted_sum,
+            "mean": weighted_sum / total_area
+        }
 
 
     @staticmethod
