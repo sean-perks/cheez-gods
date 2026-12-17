@@ -26,7 +26,6 @@ conda activate gis
 | GDAL | `osgeo.gdal` | Raster preparation (`raster_prep.py`) |
 | matplotlib | `matplotlib` | Plots and colour maps |
 | python-Levenshtein | `Levenshtein` | Spell checking and fuzzy matching of country names |
-| dask | `dask.dataframe` | DataFrame handling |
 
 
 ## Standard library (nothing to install)
