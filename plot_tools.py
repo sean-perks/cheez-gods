@@ -231,7 +231,7 @@ def wheels(df, eez_column, depth, n=10, ncols=5, cheesify=None):
 
 
 if __name__ == "__main__":
-    df = pd.read_csv(r"data/output/ALL_EEZS_BY_TERRITORY.csv")
+    df = pd.read_csv(r"data/output/ALL_EEZ_STATS_BY_TERRITORY.csv")
 
     eez_column = 'TERRITORY1'
     depth = 6000

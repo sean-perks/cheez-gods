@@ -338,7 +338,7 @@ if __name__ == "__main__":
             gdf = run_get_own_data()
 
         elif choice == "Plot global hadal data":
-            df = pd.read_csv(r"data/output/ALL_EEZS_BY_TERRITORY.csv")
+            df = pd.read_csv(r"data/output/ALL_EEZ_STATS_BY_TERRITORY.csv")
             eez_column = 'TERRITORY1'
             depth = 6000
             deeper_col = f"deeper_than_6000_per_capita"
