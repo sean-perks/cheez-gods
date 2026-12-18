@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+type: software
+title: "cheez-gods: Country Hadal EEZ and Global Ocean Depth Statistics"
+authors:
+  - family-names: Perks
+    given-names: Sean
+repository-code: "https://github.com/sean-perks/cheez-gods"
+license: MIT
+date-released: 2026-12-17
