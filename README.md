@@ -39,7 +39,7 @@ Place the files in a `data/` folder (not included in the repository because of s
 
 ## Citation
 
-Perks, S. (2026). *cheez-gods: Country Hadal EEZ and Global Ocean Depth Statistics* [Computer software]. https://github.com/sean-perks/cheez-gods
+Perks, S. (2026). cheez-gods: Country hadal EEZ and global ocean depth statistics [Computer software]. GitHub. https://github.com/sean-perks/cheez-gods
 
 If you use the code or results, please also cite the source data:
 
