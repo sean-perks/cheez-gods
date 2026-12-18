@@ -45,7 +45,7 @@ def treemap(df, depth, cheesify="blue"):
     rc = "#fdf6e3" if cheesify else "lightgrey"
 
     # filter on just some deep
-    df = df[df["area_under_threshold"] > 0]
+    df = df[df["area_under_threshold_km2"] > 0]
     fig = px.treemap(
         df,
         path=["SOVEREIGN1", "TERRITORY1"],
@@ -133,13 +133,13 @@ def sidebar_rollup(df, depth):
     df = df[df["area_under_threshold"] > 0]
     top_n = 10 if len(df) >= 10 else len(df)
     # top 10 sovereigns by total hadal area
-    totals = df.groupby("SOVEREIGN1")["area_under_threshold"].sum()
+    totals = df.groupby("SOVEREIGN1")["area_under_threshold_km2"].sum()
     top = totals.nlargest(top_n).index
 
     # rows = sovereigns, columns = territories, values = hadal area
     pivot = (df[df["SOVEREIGN1"].isin(top)]
              .pivot_table(index="SOVEREIGN1", columns="TERRITORY1",
-                          values="area_under_threshold", aggfunc="sum", fill_value=0))
+                          values="area_under_threshold_km2", aggfunc="sum", fill_value=0))
     pivot = pivot.loc[totals[top].sort_values().index]  # biggest ends up on top
 
     ax = pivot.plot(kind="barh", stacked=True, figsize=(10, 6),

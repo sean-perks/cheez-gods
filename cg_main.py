@@ -341,7 +341,7 @@ if __name__ == "__main__":
             df = pd.read_csv(r"data/output/ALL_EEZ_STATS_BY_TERRITORY.csv")
             eez_column = 'TERRITORY1'
             depth = 6000
-            deeper_col = f"deeper_than_6000_per_capita"
+            deeper_col = f'm_under_{depth}_per_capita'
             plot_menu(df, eez_column, depth, deeper_col)
 
         else:
