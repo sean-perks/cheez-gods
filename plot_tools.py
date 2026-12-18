@@ -130,7 +130,7 @@ def bubble_chart(df, eez_column, x="max_depth", y="average_depth", bub_size="EEZ
 # best for seeing top area under deep by sovereign and what territories make up the total.
 def sidebar_rollup(df, depth):
     """works on territory1 only"""
-    df = df[df["area_under_threshold"] > 0]
+    df = df[df["area_under_threshold_km2"] > 0]
     top_n = 10 if len(df) >= 10 else len(df)
     # top 10 sovereigns by total hadal area
     totals = df.groupby("SOVEREIGN1")["area_under_threshold_km2"].sum()
