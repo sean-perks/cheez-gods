@@ -8,3 +8,32 @@ authors:
 repository-code: "https://github.com/sean-perks/cheez-gods"
 license: MIT
 date-released: 2026-12-17
+
+references:
+  - type: dataset
+    authors:
+      - name: "GEBCO Bathymetric Compilation Group 2026"
+    title: "The GEBCO_2026 Grid - a continuous terrain model for oceans and land at 15 arc-second intervals"
+    year: 2026
+    doi: 10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
+  - type: dataset
+    authors:
+      - name: "Flanders Marine Institute"
+    title: "Maritime Boundaries Geodatabase: Maritime Boundaries and Exclusive Economic Zones (200NM), version 12"
+    year: 2023
+    doi: 10.14284/632
+    url: "https://www.marineregions.org/"
+  - type: report
+    authors:
+      - family-names: Kaneda
+        given-names: Toshiko
+      - family-names: Patierno
+        given-names: Kaitlyn
+      - family-names: Arora
+        given-names: Shreya
+    title: "2026 World Population Data Sheet"
+    year: 2026
+    institution:
+      name: "Population Reference Bureau"
+      city: "Washington, DC"
+    url: "https://wpds.prb.org/2026"
