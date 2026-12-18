@@ -45,10 +45,8 @@ If you use the code or results, please also cite the source data:
 
 - GEBCO Bathymetric Compilation Group 2026 (2026). The GEBCO_2026 Grid - a continuous terrain model for oceans and land at 15 arc-second intervals. doi:10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
 - Flanders Marine Institute (2023). Maritime Boundaries Geodatabase: Maritime Boundaries and Exclusive Economic Zones (200NM), version 12. Available online at https://www.marineregions.org/. https://doi.org/10.14284/632
-- Kaneda, T., Patierno, K., and Arora, S. (2026). *2026 World Population Data Sheet*. Washington, DC: Population Reference Bureau. https://wpds.prb.org/2026
+- United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition. 
 
 ## License
 
 Code is released under the [MIT License](LICENSE). Results (CSV and shapefiles) are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Free to use, share, and adapt with attribution.
-Per-capita columns incorporate population data © Population Reference Bureau, used with attribution.
-

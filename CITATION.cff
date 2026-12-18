@@ -23,17 +23,9 @@ references:
     year: 2023
     doi: 10.14284/632
     url: "https://www.marineregions.org/"
-  - type: report
+  - type: dataset
     authors:
-      - family-names: Kaneda
-        given-names: Toshiko
-      - family-names: Patierno
-        given-names: Kaitlyn
-      - family-names: Arora
-        given-names: Shreya
-    title: "2026 World Population Data Sheet"
-    year: 2026
-    institution:
-      name: "Population Reference Bureau"
-      city: "Washington, DC"
-    url: "https://wpds.prb.org/2026"
+      - name: "United Nations, Department of Economic and Social Affairs, Population Division"
+    title: "World Population Prospects 2024, Online Edition"
+    year: 2024
+    url: "https://population.un.org/wpp/downloads?folder=Standard%20Projections&group=Most%20used"

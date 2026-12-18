@@ -50,5 +50,7 @@ These are too large for the repository. Download them yourself:
 - GEBCO global bathymetry raster (GeoTIFF): https://www.gebco.net/data-products/gridded-bathymetry-data
   Merge the tiles with `raster_prep.py` and place the result in
   `data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif`.
-- PRB World Population Data Sheet 2026 (CSV): https://wpds.prb.org/2026
-  Place it in `data/wpds_census_2026/`.
+
+The wpp 2024 census csv is included in the repository, but mayb be found:
+- World Population Prospects 2024, (CSV): https://population.un.org/wpp/assets/Excel%20Files/1_Indicator%20(Standard)/CSV_FILES/WPP2024_Demographic_Indicators_Medium.csv.gz
+  Place it in `data/wpp_census_2024/`.

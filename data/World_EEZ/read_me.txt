@@ -1,7 +1,5 @@
-Data from the 2026 World Population Data Sheet, Population Reference Bureau, cleaned for use by cheez-gods. © PRB. Used with attribution."
-
-Toshiko Kaneda, Kaitlyn Patierno, and Shreya Arora, 2026 World Population Data Sheet (Washington, DC: Population Reference Bureau, 2026).
-
-
 Data found:
 https://marineregions.org/downloads.php
+
+Flanders Marine Institute (2023). Maritime Boundaries Geodatabase: Maritime Boundaries and Exclusive Economic Zones (200NM),
+version 12. Available online at https://www.marineregions.org/. https://doi.org/10.14284/632

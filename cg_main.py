@@ -11,7 +11,7 @@ import SpellCheck
 from GisTools import *
 import pprint
 import os
-import census
+from census_prep import *
 import datetime
 import sys
 from plot_tools import *
@@ -289,9 +289,9 @@ def run_get_own_data():
         sys.exit("No countries selected.")
     eez_gdf = gpd.read_file(eez_filepath)
     eez_gdf = eez_gdf_to_200nm_gdf(eez_gdf)
-    # https://wpds.prb.org/2026
-    wpds_census = r"data/wpds_census_2026/prb-wpds-2026-flat-en.csv"
-    cdf = census.prepare_census(wpds_census)
+    # https://population.un.org/wpp/downloads?folder=Standard%20Projections&group=CSV%20format
+    wpp_census = r"data/wpp_census_2024/WPP2024_Demographic_Indicators_Medium.csv.gz"
+    cdf = prepare_census(wpp_census)
 
     ### GET USER DATA ###
     country_list, eez_column = choose_countries_and_eez_col(eez_gdf)
@@ -313,7 +313,7 @@ def run_get_own_data():
 
     # add deep sea per capita
     print("\nAdding census data...\n")
-    gdf = census.calculate_eez_dspc(gdf, cdf, eez_column, depth)
+    gdf = calculate_eez_dspc(gdf, cdf, eez_column, depth)
 
     if csv_path:
         print(f"Exporting csv to {csv_path}")
