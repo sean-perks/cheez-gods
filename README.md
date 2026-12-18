@@ -29,7 +29,6 @@ Place the files in a `data/` folder (not included in the repository because of s
 2. Download the World EEZ v12 shapefile.
 3. Save it as `data/World_EEZ/eez_v12.shp` (with its companion files).
 
-
 ## Methods
 
 - Only the 200 nautical mile EEZ polygons are used. Overlapping claims and joint regimes are excluded.
@@ -41,8 +40,7 @@ Place the files in a `data/` folder (not included in the repository because of s
 
 Perks, S. (2026). cheez-gods: Country hadal EEZ and global ocean depth statistics [Computer software]. GitHub. https://github.com/sean-perks/cheez-gods
 
-If you use the code or results, please also cite the source data:
-
+Citations for the data used:
 - GEBCO Bathymetric Compilation Group 2026 (2026). The GEBCO_2026 Grid - a continuous terrain model for oceans and land at 15 arc-second intervals. doi:10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
 - Flanders Marine Institute (2023). Maritime Boundaries Geodatabase: Maritime Boundaries and Exclusive Economic Zones (200NM), version 12. Available online at https://www.marineregions.org/. https://doi.org/10.14284/632
 - United Nations, Department of Economic and Social Affairs, Population Division (2024). World Population Prospects 2024, Online Edition. 
