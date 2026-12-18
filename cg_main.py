@@ -108,7 +108,7 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
             # max depth is the lowest number
             rows.setdefault(eez_id,
                             {"min_depth": -99999, "max_depth": 99999, "weighted_sum": 0.0, "valid_area": 0.0,
-                             "area_under_threshold": 0, "eez_area": 0, "list_geoms": []}
+                             "area_under_threshold_km2": 0, "eez_area": 0, "list_geoms": []}
                             )
 
             print(f"{c} of {total}   ...   Current {eez_column}: {eez_id}")
@@ -123,14 +123,14 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
 
             stats = GisTools.raster_stats_from_masked_array(data, transform)
 
-            # --- TEMP: weight accuracy check (remove after testing) ---
+            # weight accuracy check
+            """
             chk = GisTools.raster_stats_from_masked_array(data, transform)
             chk_km2 = chk["area"] / 1e6
             geo_km2 = GisTools.geodesic_area(eez_geom, geodesic) / 1e6
             print(f"   CHECK {eez_id}: cells={chk_km2:,.0f} km2  geodesic={geo_km2:,.0f} km2  "
                   f"diff={100 * (chk_km2 / geo_km2 - 1):+.3f}%")
-            # --- end TEMP ---
-
+            """
 
             # true/false mask where values below the threshold are true and everything else is false
             deep = (data < -depth) & ~np.ma.getmaskarray(data)
@@ -162,7 +162,7 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
                 rows[eez_id]["min_depth"] = max(rows[eez_id]["min_depth"], stats['max'])
             if stats['min'] is not None:
                 rows[eez_id]["max_depth"] = min(rows[eez_id]["max_depth"], stats['min'])
-            rows[eez_id]["area_under_threshold"] += area_under_threshold
+            rows[eez_id]["area_under_threshold_km2"] += area_under_threshold
             rows[eez_id]["eez_area"] += eez_area
 
             if stats["count"] > 0:
@@ -187,19 +187,19 @@ def cheez_gods_dict_to_df(rows, eez_column, crs):
 
     gdf["geometry"] = [unary_union(mps) for mps in gdf["list_geoms"]]
 
-    gdf["pct_deep"] = round(100 * gdf["area_under_threshold"] / gdf["eez_area"], 2)
+    gdf["pct_deep"] = round(100 * gdf["area_under_threshold_km2"] / gdf["eez_area"], 2)
 
     gdf["average_depth"] = [
         round(ws / va, 2) if va > 0 else None
         for ws, va in zip(gdf["weighted_sum"], gdf["valid_area"])
     ]
     if eez_column == 'TERRITORY1':
-        gdf = gdf[['TERRITORY1', 'SOVEREIGN1', 'max_depth', 'average_depth', 'area_under_threshold',
-                   'eez_area', 'EEZ_KM2_Validation',
+        gdf = gdf[['TERRITORY1', 'SOVEREIGN1', 'max_depth', 'average_depth', 'area_under_threshold_km2',
+                   'eez_area',
                    'pct_deep', 'geometry']]
     else:
-        gdf = gdf[['SOVEREIGN1', 'max_depth', 'average_depth', 'area_under_threshold',
-                   'eez_area', 'EEZ_KM2_Validation',
+        gdf = gdf[['SOVEREIGN1', 'max_depth', 'average_depth', 'area_under_threshold_km2',
+                   'eez_area',
                    'pct_deep', 'geometry']]
     # rare chance that a sliver of an eez was the only valid eez polygon
     # df['min_depth'] = [None if d == -99999 else d for d in df['min_depth']]

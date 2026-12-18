@@ -34,7 +34,7 @@ def calculate_eez_dspc(cheez_df, census_df, eez_column, depth):
         if np.isnan(r['population']) or r['population'] == 0:
             dspc_m2.append(np.nan)
         else:
-            dspc_m2.append(int((r['area_under_threshold'] / 0.000001) / r['population']))
+            dspc_m2.append(int((r['area_under_threshold_km2'] / 0.000001) / r['population']))
 
     cheez_df[per_cap_col] = dspc_m2
     deep = cheez_df.sort_values(by=per_cap_col, ascending=False)
