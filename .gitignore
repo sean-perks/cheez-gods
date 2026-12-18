@@ -57,3 +57,12 @@ idbzip/
 
 #lock files
 *.~lock*
+
+# downloaded source data (README tells users to download these)
+data/World_EEZ/
+data/gebco_*/
+data/wpds_census_2026/
+*.zip
+*.tiff
+*.nc
+*.gpkg
