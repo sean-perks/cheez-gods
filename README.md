@@ -29,9 +29,6 @@ Place the files in a `data/` folder (not included in the repository because of s
 2. Download the World EEZ v12 shapefile.
 3. Save it as `data/World_EEZ/eez_v12.shp` (with its companion files).
 
-**Population data (PRB)**
-1. Go to https://wpds.prb.org/2026
-2. Save the CSV as `data/wpds_census_2026/prb-wpds-2026-flat-en.csv`.
 
 ## Methods
 
@@ -53,3 +50,5 @@ If you use the code or results, please also cite the source data:
 ## License
 
 Code is released under the [MIT License](LICENSE). Results (CSV and shapefiles) are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Free to use, share, and adapt with attribution.
+Per-capita columns incorporate population data © Population Reference Bureau, used with attribution.
+
