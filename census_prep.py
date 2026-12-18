@@ -18,13 +18,19 @@ def prepare_census(wpp_census):
     # these are country names that do not match the eez, change em here
     normal_dict = {"United States of America": "United States", "Russian Federation": "Russia"}
     df["Location"] = df["Location"].replace(normal_dict)
-    # @fixme add EEZ populations that may be missing
-    #missing_populations = {}
-    #add tthem as Location and TPopulation1Jan
+
     # population is by thousands, so multiply TPopulation1Jan by 1000
     df["TPopulation1Jan"] = df["TPopulation1Jan"]*1000
     # remove text in parentheses in the location (republic of) (french part)... etc
     df["Location"] = df["Location"].str.replace(r"\s*\([^)]*\)", "", regex=True).str.strip()
+
+    # @fixme add EEZ populations that may be missing
+    missing_populations = {"Alaska": 738003, "Hawaii": 1430688}
+    new_rows = pd.DataFrame({
+        "Location": missing_populations.keys(),
+        "TPopulation1Jan": missing_populations.values()
+    })
+    df = pd.concat([df, new_rows], ignore_index=True)
 
     return df
 
