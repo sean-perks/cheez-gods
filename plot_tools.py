@@ -14,7 +14,7 @@ plot tools is under development but will be implemented in cg_main to visualize 
 
 
 # visualize deep sea per cap
-def lolipop_chart(df, eez_column, deeper_col, depth):
+def lollipop_chart(df, eez_column, deeper_col, depth):
     if len(df) <= 20:
         top_n = len(df)
     else:
@@ -202,7 +202,7 @@ def plot_menu(df, eez_column, depth, deeper_col):
             treemap(df, depth)
 
         elif figure == "Lollipop":
-            lolipop_chart(df, eez_column, deeper_col, depth)
+            lollipop_chart(df, eez_column, deeper_col, depth)
 
         elif figure == "cheez":
             wheels(df, eez_column, depth)
