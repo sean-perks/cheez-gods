@@ -21,8 +21,8 @@ def lolipop_chart(df, eez_column, deeper_col, depth):
         top_n = 20
 
     top = (df.dropna(subset=[deeper_col])
-             .nlargest(20, deeper_col)
-             .sort_values(deeper_col))   # ascending, so the biggest ends up on top
+           .nlargest(20, deeper_col)
+           .sort_values(deeper_col))  # ascending, so the biggest ends up on top
 
     fig, ax = plt.subplots(figsize=(8, 7))
 
@@ -78,7 +78,6 @@ def bubble_chart(df, eez_column, x="max_depth", y="average_depth", bub_size="EEZ
                  title=None,
                  color_label=None,
                  cheesify=None):
-
     fig, ax = plt.subplots(figsize=(10, 7))
     xlab = xlab if xlab else x
     ylab = ylab if ylab else y
@@ -114,7 +113,7 @@ def bubble_chart(df, eez_column, x="max_depth", y="average_depth", bub_size="EEZ
         ax.annotate(
             r[eez_column],
             xy=(r[x], r[y]),  # the bubble
-            xytext=(20, 20),                          # label offset in points
+            xytext=(20, 20),  # label offset in points
             textcoords="offset points",
             fontsize=8,
             arrowprops=dict(arrowstyle="-", color=line, lw=0.8),
@@ -160,50 +159,56 @@ def sidebar_rollup(df, depth):
 
 def plot_menu(df, eez_column, depth, deeper_col):
     if eez_column == 'TERRITORY1':
-        figure = None
-        while figure != "Exit":
-            print("""
-                
-            Select plot type:
-            
-                1. Stacked Sidebar 
-                    - Total area under threshold and which territories make the most deep fraction of the sovereign
-                
-                2. Bubble Chart
-                    - Visualize max and Avg Depth in relation to the size of the country/territory and its percent deep.
-                    
-                3. Treemap
-                    - visualize the entire dataset with sovereign nations total size and the territories that make 
-                        it up. 
-                        
-                4. Lollipop Chart - Visualize deep sea per capita
-                
-                5. EXIT/STOP
-            
-            """)
-            # @fixme this needs to be a dict of choices so it is easier to differentiate between the plots that must be grouped by territory1 vs not
-            choice_list = ["Stacked Sidebar", "Bubble Chart", "Treemap", "Lollipop Chart", "Exit"]
-            chart = input_int("\nSelect number (1 - 5): ", "no.", ge=1, le=5)
-            figure = choice_list[chart-1]
-            if figure == "Stacked Sidebar":
-                sidebar_rollup(df, depth)
+        menu = {
+            "Stacked Sidebar - Fraction of sovereign nation deep sea and which territpories contribute the most.": "Stacked Sidebar",
+            "Bubble Chart - Visualize max and Avg Depth in relation to the size of the country/territory and its percent deep": "Bubble",
+            "Treemap - visualize the entire dataset with sovereign nations total size and the territories that make up the deep": "Treemap",
+            "Lollipop Chart - Visualize deep sea per capita": "Lollipop",
+            "Cheez Wheels - view the top percent depth of countries/territories": "cheez",
+            "EXIT/STOP": "Exit"
+        }
+    else:
+        menu = {
+            "Lollipop Chart - Visualize deep sea per capita": "Lollipop",
+            "Cheez Wheels - view the top percent depth of countries/territories": "cheez",
+            "EXIT/STOP": "Exit"
+        }
 
-            elif figure == "Bubble Chart":
-                bubble_chart(df, eez_column, x="max_depth", y="average_depth", bub_size="eez_area",
-                             color_col="pct_deep",
-                             xlab="Max depth (m)",
-                             ylab="Average depth (m)",
-                             title="Max vs. average depth (bubble size = EEZ area)",
-                             color_label="pct_deep",
-                             cheesify="blue")
-            elif figure == "Treemap":
-                treemap(df, depth)
+    figure = None
+    while figure != "Exit":
+        print("""
 
-            elif figure == "Lollipop Chart":
-                lolipop_chart(df, eez_column, deeper_col, depth)
+        Select plot type:
 
 
-def wheels(df, eez_column, depth, n=10, ncols=5, cheesify=None):
+        """)
+        choice_list = list(menu.keys())
+        chart = select_item_by_number("\nSelect the desired chart: ", "nar.", choices=choice_list)
+        figure = menu[chart]
+
+        if figure == "Stacked Sidebar":
+            sidebar_rollup(df, depth)
+
+        elif figure == "Bubble":
+            bubble_chart(df, eez_column, x="max_depth", y="average_depth", bub_size="eez_area",
+                         color_col="pct_deep",
+                         xlab="Max depth (m)",
+                         ylab="Average depth (m)",
+                         title="Max vs. average depth (bubble size = EEZ area)",
+                         color_label="pct_deep",
+                         cheesify="blue")
+
+        elif figure == "Treemap":
+            treemap(df, depth)
+
+        elif figure == "Lollipop":
+            lolipop_chart(df, eez_column, deeper_col, depth)
+
+        elif figure == "cheez":
+            wheels(df, eez_column, depth)
+
+
+def wheels(df, eez_column, depth, n=10, ncols=5, cheesify="parmesan"):
     top = df[df["pct_deep"] > 0].nlargest(n, "pct_deep").reset_index(drop=True)
     bite = 90 * top["pct_deep"] / top["pct_deep"].max()
 
@@ -229,21 +234,14 @@ def wheels(df, eez_column, depth, n=10, ncols=5, cheesify=None):
     plt.show()
 
 
-
 if __name__ == "__main__":
     df = pd.read_csv(r"data/output/ALL_EEZ_STATS_BY_TERRITORY.csv")
-
-    eez_column = 'TERRITORY1'
+    sov_df = pd.read_csv(r"data/output/ALL_EEZ_STATS_BY_SOVEREIGN.csv")
+    eez_column = 'SOVEREIGN1'
     depth = 6000
-    deeper_col = f"deeper_than_6000_per_capita"
+    deeper_col = f'm_under_{depth}_per_capita'
 
-    plot_menu(df, eez_column, depth, deeper_col)
-
-
-
-
-
-
+    plot_menu(sov_df, eez_column, depth, deeper_col)
 
 """ 
 # test the plots:
@@ -257,8 +255,8 @@ if __name__ == "__main__":
                  title="Max vs. average depth (bubble size = EEZ area)",
                  color_label="pct_deep",
                  cheesify="blue")
-                 
-                 
+
+
 Ref material:
 
 bubble
