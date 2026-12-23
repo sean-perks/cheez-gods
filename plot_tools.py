@@ -157,7 +157,8 @@ def sidebar_rollup(df, depth):
     plt.show()
 
 
-def plot_menu(df, eez_column, depth, deeper_col):
+def plot_menu(df, eez_column, depth):
+    deeper_col = f'm_under_{depth}_per_capita'
     if eez_column == 'TERRITORY1':
         menu = {
             "Stacked Sidebar - Fraction of sovereign nation deep sea and which territpories contribute the most.": "Stacked Sidebar",
@@ -241,7 +242,7 @@ if __name__ == "__main__":
     depth = 6000
     deeper_col = f'm_under_{depth}_per_capita'
 
-    plot_menu(sov_df, eez_column, depth, deeper_col)
+    plot_menu(sov_df, eez_column, depth)
 
 """ 
 # test the plots:

@@ -15,27 +15,7 @@ from census_prep import *
 import datetime
 import sys
 from plot_tools import *
-
-
-# prep eez poly by filtering to only the 200nm polygons (the eez) and keep relevant columns
-def eez_gdf_to_200nm_gdf(eez_gdf):
-    """cleans the eez gdf to include the 200nm polygons and keep only relevant columns"""
-    eez_200nm = eez_gdf[
-        eez_gdf["POL_TYPE"] == "200NM"
-        ].copy()
-
-    eez_200nm = eez_200nm[[
-        "MRGID_EEZ",
-        "GEONAME",
-        "TERRITORY1",
-        "SOVEREIGN1",
-        "ISO_SOV1",
-        "AREA_KM2",
-        "geometry"
-    ]].copy()
-
-    return eez_200nm
-
+from prepare_eez_shp import *
 
 def welcome():
     print("""
@@ -150,7 +130,6 @@ def create_cheez_gods(eez_gdf, gebco_filepath, eez_column, depth):
             # get the geodesic area of the eez and convert from m2 to km2
             eez_area = GisTools.geodesic_area(eez_geom, geodesic) * 0.000001
 
-            # @fixme the mean is by raster cell not area so mean is slightly inaccurate
             # update row in the rows dictionary using the eez_id
             if deep_poly is not None and not deep_poly.is_empty:
                 rows[eez_id]['list_geoms'].append(deep_poly)
@@ -274,11 +253,19 @@ def run_get_own_data():
     print("Loading data...")
     ### READ DATA ###
     # World EEZ v12 (2023-10-25, 122 MB) from https://marineregions.org/downloads.php
-    eez_filepath = r"data/World_EEZ/eez_v12.shp"
+    "data/World_EEZ/eez_v12.shp"
+    og_eez_filepath = eez_filepath = r"data/World_EEZ/eez_v12_fixed.shp"
     if not os.path.exists(eez_filepath):
-        print("EEZ Data not found. Download the shapefile from https://marineregions.org/downloads.php")
-        print("Then put it in the 'World_EEZ' folder")
-        sys.exit("No countries selected.")
+        if os.path.exists(og_eez_filepath):
+            print("Fixing EEZ shapefile to merge territories that should be counted as their parent nation..")
+            eez_gdf = fix_eez_shapefile(og_eez_filepath, eez_filepath)
+        else:
+            print("EEZ Data not found. Download the shapefile from https://marineregions.org/downloads.php")
+            print("Then put it in the 'World_EEZ' folder")
+            sys.exit("No countries selected.")
+    else:
+        eez_gdf = gpd.read_file(eez_filepath)
+
     # merged geotifs (merged using raster_prep.py) from GEBCO_2026 Grid (sub-ice topo/bathy) Data GeoTif zip:
     # https://www.gebco.net/data-products/gridded-bathymetry-data
     gebco_filepath = r"data/gebco_2026_sub_ice_topo_geotiff/gebco_merged.tif"
@@ -287,8 +274,7 @@ def run_get_own_data():
         print("Download the raster from https://www.gebco.net/data-products/gridded-bathymetry-data#global")
         print("Then run raster_prep.py to merge files. then put it in the 'gebco_sub_ice_topo_geotif' folder")
         sys.exit("No countries selected.")
-    eez_gdf = gpd.read_file(eez_filepath)
-    eez_gdf = eez_gdf_to_200nm_gdf(eez_gdf)
+
     # https://population.un.org/wpp/downloads?folder=Standard%20Projections&group=CSV%20format
     wpp_census = r"data/wpp_census_2024/WPP2024_Demographic_Indicators_Medium.csv.gz"
     cdf = prepare_census(wpp_census)
@@ -324,7 +310,7 @@ def run_get_own_data():
         print(f"Exporting shapefile to {shp_path}")
         GisTools.write_shapefile_from_gdf(gdf, shp_path)
 
-    return gdf
+    return gdf, eez_column, depth,
 
 
 if __name__ == "__main__":
@@ -335,14 +321,15 @@ if __name__ == "__main__":
         welcome()
         choice = select_item_by_number("\n\nSelect action: ", "Nope.", choices=choices)
         if choice == "Get your own data":
-            gdf = run_get_own_data()
+            gdf, eez_column, depth = run_get_own_data()
+            print("\nPlot your Data! (optional)\n")
+            plot_menu(gdf, eez_column, depth,)
 
         elif choice == "Plot global hadal data":
             df = pd.read_csv(r"data/output/ALL_EEZ_STATS_BY_TERRITORY.csv")
             eez_column = 'TERRITORY1'
             depth = 6000
-            deeper_col = f'm_under_{depth}_per_capita'
-            plot_menu(df, eez_column, depth, deeper_col)
+            plot_menu(df, eez_column, depth)
 
         else:
             print("Goodbye!")
