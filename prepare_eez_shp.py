@@ -42,13 +42,23 @@ def fix_eez_shapefile(eez_filepath=r"data/world_EEZ/eez_v12.shp", eez_out=r"data
     to_drop = []
 
     for parent, parts in combine.items():
+        part_names = [p.lower() for p in parts]
         parent_mask = names == parent.lower()
+        part_mask = names.isin(part_names)
+
+        # no parent row (e.g. Kiribati): promote the first part to be the parent
+        if parent_mask.sum() == 0 and part_mask.any():
+            first = gdf.index[part_mask][0]
+            gdf.loc[first, NAME_COL] = parent
+            names.loc[first] = parent.lower()
+            parent_mask = names == parent.lower()
+            part_mask = names.isin(part_names)
+            print(f"{parent}: no parent row, promoted '{first}' to parent")
+
         if parent_mask.sum() != 1:
             print(f"{parent}: expected 1 parent row, found {parent_mask.sum()} -- skipping")
             continue
 
-        part_names = [p.lower() for p in parts]
-        part_mask = names.isin(part_names)
         missing = set(part_names) - set(names[part_mask])
         if missing:
             print(f"{parent}: parts not found: {missing}")
@@ -58,7 +68,7 @@ def fix_eez_shapefile(eez_filepath=r"data/world_EEZ/eez_v12.shp", eez_out=r"data
 
         gdf.loc[parent_mask, "geometry"] = [unary_union(geoms)]
         gdf.loc[parent_mask, "AREA_KM2"] = area
-        to_drop.extend(gdf.index[part_mask])
+        to_drop.extend(gdf.index[part_mask & ~parent_mask])
 
     gdf = gdf.drop(index=to_drop).reset_index(drop=True)
     GisTools.write_shapefile_from_gdf(gdf, eez_out)
@@ -66,4 +76,5 @@ def fix_eez_shapefile(eez_filepath=r"data/world_EEZ/eez_v12.shp", eez_out=r"data
     return gdf
 
 if __name__ == "__main__":
+
     gdf = fix_eez_shapefile()
